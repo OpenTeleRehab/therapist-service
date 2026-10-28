@@ -42,6 +42,7 @@ Route::group(['middleware' => ['auth:api', 'verify.data.access']], function () {
 
     // Therapist
     Route::get('therapist/by-ids', [TherapistController::class, 'getByIds'])->middleware('role:access_all');
+    Route::get('therapist/by-name', [TherapistController::class, 'findByName'])->middleware('role:access_all');
     Route::get('therapist/by-id', [TherapistController::class, 'getById'])->middleware('role:access_all');
     Route::get('therapist/get-used-profession', [TherapistController::class, 'getUsedProfession'])->middleware('role:access_all');
     Route::get('therapist/get-patient-limit', [TherapistController::class, 'getTherapistPatientLimit'])->middleware('role:access_all');
@@ -79,6 +80,7 @@ Route::group(['middleware' => ['auth:api', 'verify.data.access']], function () {
     // TODO: move into its own cleanup function
     Route::post('phc-workers/delete-chat-room/by-id', [PhcWorkerController::class, 'deleteChatRoomById'])->middleware('role:delete_chat_room');
     Route::get('phc-workers/all', [PhcWorkerController::class, 'getAll'])->middleware('role:access_all');
+    Route::get('phc-workers/by-name', [PhcWorkerController::class, 'findByName'])->middleware('role:access_all');
     Route::get('phc-workers/by-ids', [PhcWorkerController::class, 'getByIds'])->middleware('role:view_phc_workers');
     Route::get('phc-workers/by-id', [PhcWorkerController::class, 'getById'])->middleware('role:access_all');
 

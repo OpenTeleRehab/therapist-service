@@ -6,8 +6,8 @@ use App\Notifications\Appointment as AppointmentNotification;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Appointment extends Model
 {
@@ -70,14 +70,14 @@ class Appointment extends Model
     /**
      * Get the options for activity logging.
      *
-     * @return \Spatie\Activitylog\LogOptions
+     * @return \Spatie\Activitylog\Support\LogOptions
      */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logAll()
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
+            ->dontLogEmptyChanges()
             ->logExcept(['id', 'created_at', 'updated_at', 'recipient_id', 'requester_id']);
     }
 

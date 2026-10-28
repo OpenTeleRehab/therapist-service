@@ -23,7 +23,7 @@ class TreatmentPlanController extends Controller
         $info = [];
         if ($request->has('id')) {
             $treatmentPlans = TreatmentPlan::where('created_by', Auth::id())
-                ->where('id', $request->get('id'))
+                ->where('id', $request->input('id'))
                 ->get();
         } else {
             $query = TreatmentPlan::where('created_by', Auth::id());
@@ -35,7 +35,7 @@ class TreatmentPlanController extends Controller
             }
 
             if (isset($data['filters'])) {
-                $filters = $request->get('filters');
+                $filters = $request->input('filters');
                 $query->where(function ($query) use ($filters) {
                     foreach ($filters as $filter) {
                         $filterObj = json_decode($filter);
@@ -63,11 +63,11 @@ class TreatmentPlanController extends Controller
     {
         $treatmentPlan = TreatmentPlan::updateOrCreate(
             [
-                'name' => $request->get('name'),
+                'name' => $request->input('name'),
                 'created_by' => Auth::id(),
             ],
             [
-                'total_of_weeks' => $request->get('total_of_weeks', 1),
+                'total_of_weeks' => $request->input('total_of_weeks', 1),
             ]
         );
 
@@ -75,7 +75,7 @@ class TreatmentPlanController extends Controller
             return ['success' => false, 'message' => 'error_message.treatment_plan_add_as_preset'];
         }
 
-        $this->updateOrCreateActivities($treatmentPlan->id, $request->get('activities', []));
+        $this->updateOrCreateActivities($treatmentPlan->id, $request->input('activities', []));
         return ['success' => true, 'message' => 'success_message.treatment_plan_add_as_preset'];
     }
 
@@ -92,11 +92,11 @@ class TreatmentPlanController extends Controller
         }
 
         $treatmentPlan->update([
-            'name' => $request->get('name'),
-            'total_of_weeks' => $request->get('total_of_weeks', 1),
+            'name' => $request->input('name'),
+            'total_of_weeks' => $request->input('total_of_weeks', 1),
         ]);
 
-        $this->updateOrCreateActivities($treatmentPlan->id, $request->get('activities', []));
+        $this->updateOrCreateActivities($treatmentPlan->id, $request->input('activities', []));
         return ['success' => true, 'message' => 'success_message.treatment_plan_update'];
     }
 
@@ -213,7 +213,7 @@ class TreatmentPlanController extends Controller
     {
         $result = [];
         $treatmentPlan = TreatmentPlan::where('created_by', Auth::id())
-            ->where('id', $request->get('id'))
+            ->where('id', $request->input('id'))
             ->firstOrFail();
         $activities = $treatmentPlan->activities->sortBy(function ($activity) {
             return [$activity->week, $activity->day];
@@ -240,7 +240,7 @@ class TreatmentPlanController extends Controller
         if ($exerciseIds->count()) {
             $response = Http::withToken($access_token)->get(env('ADMIN_SERVICE_URL') . '/exercise/list/by-ids', [
                 'exercise_ids' => $exerciseIds->toArray(),
-                'lang' => $request->get('lang')
+                'lang' => $request->input('lang')
             ]);
 
             if (!empty($response) && $response->successful()) {
@@ -251,7 +251,7 @@ class TreatmentPlanController extends Controller
         if ($materialIds->count()) {
             $response = Http::withToken($access_token)->get(env('ADMIN_SERVICE_URL') . '/education-material/list/by-ids', [
                 'material_ids' => $materialIds->toArray(),
-                'lang' => $request->get('lang')
+                'lang' => $request->input('lang')
             ]);
 
             if (!empty($response) && $response->successful()) {
@@ -262,7 +262,7 @@ class TreatmentPlanController extends Controller
         if ($questionnaireIds->count()) {
             $response = Http::withToken($access_token)->get(env('ADMIN_SERVICE_URL') . '/questionnaire/list/by-ids', [
                 'questionnaire_ids' => $questionnaireIds->toArray(),
-                'lang' => $request->get('lang')
+                'lang' => $request->input('lang')
             ]);
 
             if (!empty($response) && $response->successful()) {
@@ -347,7 +347,7 @@ class TreatmentPlanController extends Controller
      */
     public function countTherapistTreatmentPlan(Request $request)
     {
-        $therapistId = $request->get('therapist_id');
+        $therapistId = $request->input('therapist_id');
         $totalTreatmentPlans = TreatmentPlan::where('created_by', $therapistId)->count();
 
         return $totalTreatmentPlans;

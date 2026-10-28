@@ -23,7 +23,7 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request)
     {
-        $response = KeycloakHelper::getLoginUser($request->get('email'), $request->get('password'));
+        $response = KeycloakHelper::getLoginUser($request->input('email'), $request->input('password'));
 
         if ($response->successful()) {
             return response()->json([
@@ -44,7 +44,7 @@ class AuthController extends Controller
      */
     public function forgotPassword(ForgotPasswordRequest $request)
     {
-        $response = KeycloakHelper::forgetUserPassword($request->get('email'));
+        $response = KeycloakHelper::forgetUserPassword($request->input('email'));
 
         if ($response) {
             return response()->json([
@@ -68,8 +68,8 @@ class AuthController extends Controller
     {
         $user = Auth::user();
 
-        $fcmToken = $request->get('firebase_token');
-        $deviceId = $request->get('device_id');
+        $fcmToken = $request->input('firebase_token');
+        $deviceId = $request->input('device_id');
 
         // Create or update the device record with the new token and device ID.
         Device::updateOrCreate([
@@ -122,8 +122,8 @@ class AuthController extends Controller
      */
     public function deleteFirebaseToken(Request $request)
     {
-        $fcmToken = $request->get('firebase_token');
-        $deviceId = $request->get('device_id');
+        $fcmToken = $request->input('firebase_token');
+        $deviceId = $request->input('device_id');
 
         Device::where('fcm_token', $fcmToken)
             ->orWhere('device_id', $deviceId)

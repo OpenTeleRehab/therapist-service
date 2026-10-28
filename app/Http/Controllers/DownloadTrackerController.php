@@ -34,10 +34,10 @@ class DownloadTrackerController extends Controller
     */
     public function updateProgress(Request $request)
     {
-        DownloadTracker::where('job_id', $request->get('job_id'))
+        DownloadTracker::where('job_id', $request->input('job_id'))
             ->update([
-                'status' => $request->get('status'),
-                'file_path' => $request->get('file_path'),
+                'status' => $request->input('status'),
+                'file_path' => $request->input('file_path'),
             ]);
 
         return [

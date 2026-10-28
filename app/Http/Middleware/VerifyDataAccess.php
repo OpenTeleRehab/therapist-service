@@ -22,9 +22,9 @@ class VerifyDataAccess
     public function handle(Request $request, Closure $next): Response
     {
         $countryHeader = $request->header('Country');
-        $countryId     = $request->get('country_id') ?? $request->get('country');
-        $clinicId      = $request->get('clinic_id') ?? $request->get('clinic');
-        $therapistId   = $request->get('therapist_id') ?? $request->get('therapist');
+        $countryId     = $request->input('country_id') ?? $request->input('country');
+        $clinicId      = $request->input('clinic_id') ?? $request->input('clinic');
+        $therapistId   = $request->input('therapist_id') ?? $request->input('therapist');
 
         $user = auth()->user();
          if ($user->email == env('KEYCLOAK_BACKEND_CLIENT')) {

@@ -61,21 +61,21 @@ class TransferController extends Controller
      */
     public function store(Request $request)
     {
-        $therapistType = $request->get('therapist_type');
+        $therapistType = $request->input('therapist_type');
         $uniqueFields = [
-            'patient_id' => $request->get('patient_id'),
-            'from_therapist_id' => $request->get('from_therapist_id'),
+            'patient_id' => $request->input('patient_id'),
+            'from_therapist_id' => $request->input('from_therapist_id'),
             'therapist_type' => $therapistType,
         ];
         if ($therapistType === Transfer::SUPPLEMENTARY_THERAPIST) {
-            $uniqueFields['to_therapist_id'] = $request->get('to_therapist_id');
+            $uniqueFields['to_therapist_id'] = $request->input('to_therapist_id');
         }
         $transfer = Transfer::updateOrCreate($uniqueFields, [
-            'patient_id' => $request->get('patient_id'),
-            'clinic_id' => $request->get('clinic_id'),
-            'phc_service_id' => $request->get('phc_service_id'),
-            'from_therapist_id' => $request->get('from_therapist_id'),
-            'to_therapist_id' => $request->get('to_therapist_id'),
+            'patient_id' => $request->input('patient_id'),
+            'clinic_id' => $request->input('clinic_id'),
+            'phc_service_id' => $request->input('phc_service_id'),
+            'from_therapist_id' => $request->input('from_therapist_id'),
+            'to_therapist_id' => $request->input('to_therapist_id'),
             'therapist_type' => $therapistType,
             'status' => Transfer::STATUS_INVITED,
         ]);
@@ -122,6 +122,13 @@ class TransferController extends Controller
         $response = Http::withHeaders([
             'Authorization' => 'Bearer ' . Forwarder::getAccessToken(Forwarder::PATIENT_SERVICE, $request->header('country')),
             'country' => $request->header('country'),
+            'int-therapist-user-id' => $user->id,
+            'int-clinic-id' => $user->clinic_id,
+            'int-phc-service-id' => $user->phc_service_id,
+            'int-country-id' => $user->country_id,
+            'int-province-id' => $user->province_id,
+            'int-region-id' => $user->region_id,
+            'int-user-type' => $user->type,
         ])->post(env('PATIENT_SERVICE_URL') . '/patient/transfer-to-therapist/' . $patientId, [
             'therapist_id' => $toTherapist->id,
             'new_chat_rooms' => $toTherapist->chat_rooms ?? [],
@@ -268,7 +275,7 @@ class TransferController extends Controller
      */
     public function deleteByPatient(Request $request)
     {
-        Transfer::where('patient_id', $request->get('patient_id'))->delete();
+        Transfer::where('patient_id', $request->input('patient_id'))->delete();
 
         return ['success' => true, 'message' => 'success_message.transfer_deleted'];
     }
@@ -279,7 +286,7 @@ class TransferController extends Controller
      */
     public function getNumberOfActiveTransfers(Request $request)
     {
-        $therapistId = $request->get('therapist_id');
+        $therapistId = $request->input('therapist_id');
 
         $count = Transfer::where('status', Transfer::STATUS_INVITED)
             ->where(function ($query) use ($therapistId) {

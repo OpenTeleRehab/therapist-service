@@ -20,15 +20,15 @@ class NotificationController extends Controller
      */
     public function pushNotification(Request $request)
     {
-        $identity = $request->get('identity');
-        $id = $request->get('_id');
-        $rid = $request->get('rid');
-        $title = $request->get('title');
-        $body = $request->get('body');
+        $identity = $request->input('identity');
+        $id = $request->input('_id');
+        $rid = $request->input('rid');
+        $title = $request->input('title');
+        $body = $request->input('body');
         $translatable = $request->boolean('translatable');
 
         if (preg_match('/^PHC[0-9]/', $identity)) {
-            $user = User::where('identity', $request->get('identity'))->firstOrFail();
+            $user = User::where('identity', $request->input('identity'))->firstOrFail();
 
             try {
                 $user->notify(new Chat($id, $rid, $title, $body, $translatable));
@@ -48,10 +48,10 @@ class NotificationController extends Controller
      */
     public function newPatientNotification(Request $request)
     {
-        foreach ($request->get('therapist_ids') as $therapistId) {
+        foreach ($request->input('therapist_ids') as $therapistId) {
             $therapist = User::find($therapistId);
-            $patientFirstName = $request->get('patient_first_name');
-            $patientLastName = $request->get('patient_last_name');
+            $patientFirstName = $request->input('patient_first_name');
+            $patientLastName = $request->input('patient_last_name');
             if ($therapist) {
                 $therapist->notify(new NewPatient($patientFirstName, $patientLastName));
                 event(new NewPatientNotification($therapistId, $patientFirstName, $patientLastName));
