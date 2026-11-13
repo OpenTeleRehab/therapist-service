@@ -81,8 +81,8 @@ class Appointment extends Notification
             ->withData([
                 'event_type' => 'appointment',
                 'title' => $title,
-                'start_date' => $this->appointment->start_date,
-                'end_date' => $this->appointment->end_date,
+                'start_date' => $this->appointment->start_date->format('Y-m-d H:i:s'),
+                'end_date' => $this->appointment->end_date->format('Y-m-d H:i:s'),
             ])
             ->withApnsConfig(
                 ApnsConfig::fromArray([

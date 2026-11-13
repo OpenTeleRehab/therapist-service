@@ -6,8 +6,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\Models\Activity as ActivityLog;
 use Illuminate\Support\Facades\Auth;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Transfer extends Model
 {
@@ -36,14 +36,14 @@ class Transfer extends Model
     /**
      * Get the options for activity logging.
      *
-     * @return \Spatie\Activitylog\LogOptions
+     * @return \Spatie\Activitylog\Support\LogOptions
      */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logAll()
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
+            ->dontLogEmptyChanges()
             ->logExcept(['id', 'created_at', 'updated_at']);
     }
 
@@ -51,9 +51,10 @@ class Transfer extends Model
      * Modify the activity properties before it is saved.
      *
      * @param \Spatie\Activitylog\Models\Activity $activity
+     * @param string $eventName
      * @return void
      */
-    public function tapActivity(ActivityLog $activity)
+    public function beforeActivityLogged(ActivityLog $activity, string $eventName)
     {
         $authUser = Auth::user();
         if ($authUser->email === env('KEYCLOAK_BACKEND_CLIENT')) {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Http\Resources\MessageResource;
 use App\Models\Message;
 use Carbon\Carbon;
@@ -14,47 +15,39 @@ use Twilio\Rest\Client;
 class MessageController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/message",
-     *     tags={"Message"},
-     *     summary="Lists all messages",
-     *     operationId="messageList",
-     *     @OA\Parameter(
-     *         name="patient_id",
-     *         in="query",
-     *         description="Patient id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="page_size",
-     *         in="query",
-     *         description="Limit",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Get(
+        path: '/api/message',
+        tags: ['Message'],
+        summary: 'Lists all messages',
+        operationId: 'messageList',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'patient_id',
+                in: 'query',
+                description: 'Patient id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'page_size',
+                in: 'query',
+                description: 'Limit',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index(Request $request)
     {
         $data = $request->all();
@@ -83,70 +76,60 @@ class MessageController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/message",
-     *     tags={"Message"},
-     *     summary="Create message",
-     *     operationId="createMessage",
-     *     @OA\Parameter(
-     *         name="patient_id",
-     *         in="query",
-     *         description="Patient id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="message",
-     *         in="query",
-     *         description="Message",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="draft",
-     *         in="query",
-     *         description="Mark message as draft",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="boolean"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array|void
      */
+    #[OA\Post(
+        path: '/api/message',
+        tags: ['Message'],
+        summary: 'Create message',
+        operationId: 'createMessage',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'patient_id',
+                in: 'query',
+                description: 'Patient id',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'message',
+                in: 'query',
+                description: 'Message',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'draft',
+                in: 'query',
+                description: 'Mark message as draft',
+                required: false,
+                schema: new OA\Schema(type: 'boolean'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
         Message::where('draft', true)
-            ->where('patient_id', $request->get('patient_id'))
+            ->where('patient_id', $request->input('patient_id'))
             ->where('therapist_id', Auth::id())
             ->delete();
 
-        if (!empty($request->get('message'))) {
+        if (!empty($request->input('message'))) {
             $sent = null;
-            if ($request->get('draft') === null) {
+            if ($request->input('draft') === null) {
                 try {
                     $twilio = new Client(env('SMS_SID'), env('SMS_TOKEN'));
-                    $message = $twilio->messages->create('+' . $request->get('phone'),
-                        ['body' => $request->get('message'), 'from' => env('SMS_PHONE_NUMBER')]
+                    $message = $twilio->messages->create('+' . $request->input('phone'),
+                        ['body' => $request->input('message'), 'from' => env('SMS_PHONE_NUMBER')]
                     );
                     $sent = $message->errorMessage ? null : Carbon::now();
                 } catch (TwilioException $e) {
@@ -156,11 +139,11 @@ class MessageController extends Controller
             }
 
             Message::create([
-                'patient_id' => $request->get('patient_id'),
+                'patient_id' => $request->input('patient_id'),
                 'therapist_id' => Auth::id(),
-                'message' => $request->get('message'),
+                'message' => $request->input('message'),
                 'sent_at' => $sent,
-                'draft' => $request->get('draft'),
+                'draft' => $request->input('draft'),
             ]);
         }
 
