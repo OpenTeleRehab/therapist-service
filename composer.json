@@ -17,7 +17,8 @@
         "pusher/pusher-php-server": "^7.3",
         "robsontenorio/laravel-keycloak-guard": "^2.0",
         "spatie/laravel-activitylog": "^5.1",
-        "twilio/sdk": "^8.13"
+        "twilio/sdk": "^8.13",
+        "firebase/php-jwt": "^7.0"
     },
     "require-dev": {
         "spatie/laravel-ignition": "^2.12",

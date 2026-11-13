@@ -24,6 +24,7 @@ class CreateFirebaseTokenRequest extends FormRequest
         return [
             'firebase_token' => 'string|required',
             'device_id' => 'string|required',
+            'voip_token' => 'nullable|string|max:255',
         ];
     }
 }
