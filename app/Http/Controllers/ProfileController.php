@@ -7,7 +7,6 @@ use App\Http\Resources\ProfileResource;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Http;
 use OpenApi\Spec as OA;
 
 define("KEYCLOAK_USERS", env('KEYCLOAK_URL') . '/auth/admin/realms/' . env('KEYCLOAK_REAMLS_NAME') . '/users');
@@ -202,7 +201,12 @@ class ProfileController extends Controller
 
             if ($data['language_code']) {
                 try {
-                    $this->updateUserLocale($user->email, $data['language_code']);
+                    KeycloakHelper::updateUser($user->email, [
+                        'firstName' => $user->first_name,
+                        'lastName' => $user->last_name,
+                        'email' => $user->email,
+                        'attributes' => ['locale' => [$data['language_code']]],
+                    ]);
                 } catch (\Exception $e) {
                     return ['success' => false, 'message' => $e->getMessage()];
                 }
@@ -269,43 +273,5 @@ class ProfileController extends Controller
             'success' => true,
             'message' => 'success_message.turn_off_showing_guidance',
         ]);
-    }
-
-    /**
-     * @param string $email
-     * @param string $languageCode
-     *
-     * @return bool
-     * @throws \Exception
-     */
-    private function updateUserLocale($email, $languageCode)
-    {
-        $token = KeycloakHelper::getKeycloakAccessToken();
-
-        if ($token) {
-            try {
-                $userUrl = KEYCLOAK_USERS . '?email=' . $email;
-
-                $response = Http::withToken($token)->get($userUrl);
-                $keyCloakUsers = $response->json();
-                $url = KEYCLOAK_USERS . '/' . $keyCloakUsers[0]['id'];
-                $user = $keyCloakUsers[0];
-
-                $data = [
-                    'firstName' => $user['firstName'] ?? null,
-                    'lastName'  => $user['lastName'] ?? null,
-                    'email'     => $user['email'] ?? null,
-                    'attributes' => array_merge($user['attributes'] ?? [], ['locale' => [$languageCode]])
-                ];
-
-                $response = Http::withToken($token)->put($url, $data);
-
-                return $response->successful();
-            } catch (\Exception $e) {
-                throw new \Exception($e->getMessage());
-            }
-        }
-
-        throw new \Exception('no_token');
     }
 }
