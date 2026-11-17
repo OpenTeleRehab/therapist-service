@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Models\Activity;
 use App\Models\Forwarder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class ActivityController extends Controller
 {
@@ -16,19 +16,19 @@ class ActivityController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/activities/list/by-ids',
         tags: ['Activity'],
         summary: 'Activities list by ids',
         operationId: 'activitiesListByIds',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'activity_ids[]',
                 in: 'query',
                 description: 'Activity ids',
                 required: true,
-                schema: new OA\Schema(type: 'array', items: new OA\Items(type: 'integer')),
+                schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(type: 'integer')),
             ),
             new OA\Parameter(
                 name: 'type',
@@ -138,19 +138,19 @@ class ActivityController extends Controller
      * @param Request $request
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/activities/delete/by-ids',
         tags: ['Activity'],
         summary: 'Activities delete by ids',
         operationId: 'activitiesDeleteByIds',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'activity_ids[]',
                 in: 'query',
                 description: 'Activity ids',
                 required: true,
-                schema: new OA\Schema(type: 'array', items: new OA\Items(type: 'integer')),
+                schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(type: 'integer')),
             ),
             new OA\Parameter(
                 name: 'type',

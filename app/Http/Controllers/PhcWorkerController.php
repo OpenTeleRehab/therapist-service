@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Helpers\CryptHelper;
 use App\Helpers\KeycloakHelper;
 use App\Helpers\RocketChatHelper;
@@ -26,6 +25,7 @@ use Illuminate\Support\Facades\Mail;
 use App\Models\Transfer;
 use App\Models\Appointment;
 use App\Models\Device;
+use OpenApi\Spec as OA;
 
 class PhcWorkerController extends Controller
 {
@@ -34,12 +34,12 @@ class PhcWorkerController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/phc-workers',
         tags: ['PhcWorker'],
         summary: 'Lists all phc workers',
         operationId: 'phcWorkerList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'phc_service_id',
@@ -154,12 +154,12 @@ class PhcWorkerController extends Controller
      *
      * @return array|void
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/phc-workers',
         tags: ['PhcWorker'],
         summary: 'Create phc worker',
         operationId: 'createPhcWorker',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'email',
@@ -310,12 +310,12 @@ class PhcWorkerController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/phc-workers/{id}',
         tags: ['Phc Worker'],
         summary: 'Update phc worker',
         operationId: 'updatePhcWorker',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -413,12 +413,12 @@ class PhcWorkerController extends Controller
      * @param \App\Models\User $user
      * @return \Illuminate\Http\JsonResponse
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/phc-workers/updateStatus/{user}',
         tags: ['PhcWorker'],
         summary: 'Update user status',
         operationId: 'updateUserStatus',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'user',
@@ -805,12 +805,12 @@ class PhcWorkerController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/phc-workers/list/by-phc-service-id',
         tags: ['PhcWorker'],
         summary: 'Lists all phc workers by phc service',
         operationId: 'phcWorkerListByPhcService',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'phc_service_id',
@@ -840,12 +840,12 @@ class PhcWorkerController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/phc-workers/list/by-country-id',
         tags: ['PhcWorker'],
         summary: 'Lists all phc workers by country',
         operationId: 'phcWorkerListByCountry',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'country_id',
