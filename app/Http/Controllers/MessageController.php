@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Http\Resources\MessageResource;
 use App\Models\Message;
 use Carbon\Carbon;
@@ -11,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Twilio\Exceptions\TwilioException;
 use Twilio\Rest\Client;
+use OpenApi\Spec as OA;
 
 class MessageController extends Controller
 {
@@ -19,12 +19,12 @@ class MessageController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/message',
         tags: ['Message'],
         summary: 'Lists all messages',
         operationId: 'messageList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'patient_id',
@@ -80,12 +80,12 @@ class MessageController extends Controller
      *
      * @return array|void
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/message',
         tags: ['Message'],
         summary: 'Create message',
         operationId: 'createMessage',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'patient_id',

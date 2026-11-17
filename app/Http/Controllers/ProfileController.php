@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Helpers\KeycloakHelper;
 use App\Http\Resources\ProfileResource;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use OpenApi\Spec as OA;
 
 define("KEYCLOAK_USERS", env('KEYCLOAK_URL') . '/auth/admin/realms/' . env('KEYCLOAK_REAMLS_NAME') . '/users');
 
@@ -19,12 +19,12 @@ class ProfileController extends Controller
      *
      * @return \App\Http\Resources\ProfileResource
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/user/profile',
         tags: ['Profile'],
         summary: 'User profile',
         operationId: 'userProfile',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),
@@ -60,12 +60,12 @@ class ProfileController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/user/update-password',
         tags: ['Profile'],
         summary: 'Update password',
         operationId: 'updatePassword',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'current_password',
@@ -121,12 +121,12 @@ class ProfileController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/user/update-information',
         tags: ['Profile'],
         summary: 'Update profile',
         operationId: 'updateProfile',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'first_name',

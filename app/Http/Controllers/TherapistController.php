@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Helpers\CallTokenService;
 use App\Helpers\CryptHelper;
 use App\Helpers\KeycloakHelper;
@@ -23,6 +22,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use OpenApi\Spec as OA;
 
 class TherapistController extends Controller
 {
@@ -31,12 +31,12 @@ class TherapistController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/therapist',
         tags: ['Therapist'],
         summary: 'Lists all therapists',
         operationId: 'therapistList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'clinic_id',
@@ -159,12 +159,12 @@ class TherapistController extends Controller
      *
      * @return array|void
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/therapist',
         tags: ['Therapist'],
         summary: 'Create therapist',
         operationId: 'createTherapist',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'email',
@@ -345,12 +345,12 @@ class TherapistController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/therapist/{id}',
         tags: ['Therapist'],
         summary: 'Update therapist',
         operationId: 'updateTherapist',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -485,12 +485,12 @@ class TherapistController extends Controller
      * @param \App\Models\User $user
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/therapist/updateStatus/{user}',
         tags: ['Therapist'],
         summary: 'Update user status',
         operationId: 'updateUserStatus',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'user',
@@ -883,12 +883,12 @@ class TherapistController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/therapist/list/by-clinic-id',
         tags: ['Therapist'],
         summary: 'Lists all therapists by clinic',
         operationId: 'therapistListByClinic',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'clinic_id',
@@ -918,12 +918,12 @@ class TherapistController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/therapist/list/by-country-id',
         tags: ['Therapist'],
         summary: 'Lists all therapists by country',
         operationId: 'therapistListByCountry',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'country_id',
@@ -1085,12 +1085,12 @@ class TherapistController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/therapist/option/list',
         tags: ['User'],
         summary: 'Lists all users for option list',
         operationId: 'userOptionList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),

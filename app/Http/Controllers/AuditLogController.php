@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use Illuminate\Http\Request;
 use App\Models\User;
 use Spatie\Activitylog\Models\Activity;
@@ -12,6 +11,7 @@ use App\Models\ExtendActivity;
 use Illuminate\Support\Facades\Http;
 use App\Models\Forwarder;
 use App\Helpers\UserHelper;
+use OpenApi\Spec as OA;
 
 class AuditLogController extends Controller
 {
@@ -23,12 +23,12 @@ class AuditLogController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/audit-logs',
         tags: ['AuditLogs'],
         summary: 'Lists all audit logs',
         operationId: 'auditLogList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),
