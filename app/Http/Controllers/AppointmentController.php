@@ -292,27 +292,9 @@ class AppointmentController extends Controller
      */
     private function validateOverlap($startDate, $endDate, $requesterId, $recipientId, $country, $appointmentId = null)
     {
-        $overlap = Appointment::where(function ($query) use ($requesterId, $recipientId) {
-            // Case 1: requesterId as requester
-            $query->where(function ($q) use ($requesterId) {
-                $q->where('requester_id', $requesterId)
-                ->where('requester_status', '!=', Appointment::STATUS_CANCELLED);
-            })
-            // Case 2: requesterId as recipient
-            ->orWhere(function ($q) use ($requesterId) {
-                $q->where('recipient_id', $requesterId)
-                ->where('recipient_status', '!=', Appointment::STATUS_REJECTED);
-            })
-            // Case 3: recipientId as requester
-            ->orWhere(function ($q) use ($recipientId) {
-                $q->where('requester_id', $recipientId)
-                ->where('requester_status', '!=', Appointment::STATUS_CANCELLED);
-            })
-            // Case 4: recipientId as recipient
-            ->orWhere(function ($q) use ($recipientId) {
-                $q->where('recipient_id', $recipientId)
-                ->where('recipient_status', '!=', Appointment::STATUS_REJECTED);
-            });
+        $overlap = Appointment::active()->where(function ($query) use ($requesterId, $recipientId) {
+            $query->whereIn('requester_id', [$requesterId, $recipientId])
+                ->orWhereIn('recipient_id', [$requesterId, $recipientId]);
         })
         ->where('start_date', '<', $endDate)
         ->where('end_date', '>', $startDate);
@@ -453,16 +435,9 @@ class AppointmentController extends Controller
         $startDate = date_create_from_format('Y-m-d H:i:s', $request->input('start_date'));
         $endDate = date_create_from_format('Y-m-d H:i:s', $request->input('end_date'));
 
-        $overlap = Appointment::where(function ($query) use ($therapistId) {
-            $query->orWhere(function ($q) use ($therapistId) {
-                $q->where('requester_id', $therapistId)
-                ->where('requester_status', '!=', Appointment::STATUS_CANCELLED);
-            });
-
-            $query->orWhere(function ($q) use ($therapistId) {
-                $q->where('recipient_id', $therapistId)
-                    ->where('recipient_status', '!=', Appointment::STATUS_REJECTED);
-                });
+        $overlap = Appointment::active()->where(function ($query) use ($therapistId) {
+                $query->where('requester_id', $therapistId)
+                    ->orWhere('recipient_id', $therapistId);
             })
             ->where('start_date', '<', $endDate)
             ->where('end_date', '>', $startDate);
