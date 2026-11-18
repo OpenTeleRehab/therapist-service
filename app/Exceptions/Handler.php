@@ -3,6 +3,7 @@
 namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use KeycloakGuard\Exceptions\KeycloakGuardException;
 
 class Handler extends ExceptionHandler
 {
@@ -12,7 +13,7 @@ class Handler extends ExceptionHandler
      * @var array
      */
     protected $dontReport = [
-        //
+        KeycloakGuardException::class,
     ];
 
     /**
@@ -32,6 +33,9 @@ class Handler extends ExceptionHandler
      */
     public function register()
     {
-        //
+        // The exception's own message can contain the user's email
+        $this->renderable(function (KeycloakGuardException $e) {
+            return response()->json(['success' => false, 'message' => 'Unauthenticated.'], 401);
+        });
     }
 }

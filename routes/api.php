@@ -31,7 +31,7 @@ use App\Http\Controllers\DataCleanUpController;
 |
 */
 
-Route::group(['middleware' => ['auth:api', 'verify.data.access']], function () {
+Route::group(['middleware' => ['auth:api', 'account.enabled', 'verify.data.access']], function () {
     // Patient
     Route::get('patient/by-phone-number', [TherapistController::class, 'getPatientByPhoneNumber'])->middleware('role:view_patient');
     Route::get('patient/therapist-by-ids', [TherapistController::class, 'getPatientTherapistByIds'])->middleware('role:access_all');

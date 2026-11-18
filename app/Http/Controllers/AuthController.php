@@ -32,10 +32,13 @@ class AuthController extends Controller
             ]);
         }
 
-        // Keycloak outage is not a credential rejection: 503 so the app keeps its offline session
-        return response()->json([
-            'success' => false,
-        ], $response->serverError() ? 503 : 200);
+        // Only this is a verdict on the account. An outage, a rate limit or a changed client secret answers 503, so the
+        // app keeps its session instead of signing out every health worker.
+        if ($response->json('error') === 'invalid_grant') {
+            return response()->json(['success' => false]);
+        }
+
+        return response()->json(['success' => false], 503);
     }
 
     /**
