@@ -26,6 +26,7 @@ use App\Models\Transfer;
 use App\Models\Appointment;
 use App\Models\Device;
 use OpenApi\Spec as OA;
+use App\Notifications\AccountDisabled;
 
 class PhcWorkerController extends Controller
 {
@@ -490,6 +491,11 @@ class PhcWorkerController extends Controller
                 ->put($url, ['enabled' => $enabled]);
 
             if ($userUpdated) {
+                // After Keycloak: the app checks this push by logging in again, which must already be refused
+                if (!$enabled) {
+                    $user->notify(new AccountDisabled());
+                }
+
                 return response()->json(['message' => 'success_message.phc_worker_update_status'], 200);
             }
             return response()->json(['message' => 'error_message.phc_worker_update_status'], 500);
@@ -550,9 +556,6 @@ class PhcWorkerController extends Controller
             // Remove user appointments.
             Appointment::where('requester_id', $user->id)->orWhere('recipient_id', $user->id)->delete();
 
-            // Remove user devices.
-            Device::where('user_id', $user->id)->delete();
-
             // Remove patients of phc worker.
             Http::withHeaders([
                 'Authorization' => 'Bearer ' . Forwarder::getAccessToken(Forwarder::PATIENT_SERVICE, $countryCode),
@@ -584,6 +587,12 @@ class PhcWorkerController extends Controller
                 } else {
                     Log::warning("No user found in Keycloak for email: {$user->email}");
                 }
+
+                // After Keycloak: the app checks this push by logging in again, which must already be refused
+                $user->notify(new AccountDisabled());
+
+                // Remove user devices.
+                Device::where('user_id', $user->id)->delete();
 
                 $user->delete();
             }
