@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Notifications\Appointment as AppointmentNotification;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
@@ -46,6 +47,20 @@ class Appointment extends Model
         'start_date' => 'datetime:Y-m-d H:i:s',
         'end_date' => 'datetime:Y-m-d H:i:s',
     ];
+
+    /**
+     * Exclude appointments that either participant has cancelled or rejected.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        $inactiveStatuses = [self::STATUS_CANCELLED, self::STATUS_REJECTED];
+
+        return $query->whereNotIn('requester_status', $inactiveStatuses)
+            ->whereNotIn('recipient_status', $inactiveStatuses);
+    }
 
     /**
      * Bootstrap the model and its traits.
