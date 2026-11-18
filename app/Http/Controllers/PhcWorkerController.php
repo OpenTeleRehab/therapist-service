@@ -394,7 +394,12 @@ class PhcWorkerController extends Controller
             ];
             if ($request->has('language_code')) {
                 try {
-                    $this->updateUserLocale($user->email, $request->input('language_code'));
+                    KeycloakHelper::updateUser($user->email, [
+                        'firstName' => $dataUpdate['first_name'],
+                        'lastName' => $dataUpdate['last_name'],
+                        'email' => $user->email,
+                        'attributes' => ['locale' => [$request->input('language_code')]],
+                    ]);
                 } catch (\Exception $e) {
                     return response()->json(['message' => $e->getMessage()], 500);
                 }
@@ -901,38 +906,6 @@ class PhcWorkerController extends Controller
         $phcWorker->save();
 
         return ['success' => true, 'message' => 'success_message.deleted_chat_rooms'];
-    }
-
-    /**
-     * @param string $email
-     * @param string $languageCode
-     *
-     * @return bool
-     * @throws \Exception
-     */
-    private function updateUserLocale($email, $languageCode)
-    {
-        $token = KeycloakHelper::getKeycloakAccessToken();
-        if ($token) {
-            try {
-                $userUrl = KeycloakHelper::getUserUrl() . '?email=' . $email;
-                $response = Http::withToken($token)->get($userUrl);
-                $keyCloakUsers = $response->json();
-                 if (empty($keyCloakUsers)) {
-                    throw new \Exception("User not found in Keycloak");
-                }
-                $user = $keyCloakUsers[0];
-                $url = KeycloakHelper::getUserUrl() . '/' . $user['id'];
-                $user['attributes']['locale'] = [$languageCode];
-                $response = Http::withToken($token)->put($url, $user);
-
-                return $response->successful();
-            } catch (\Exception $e) {
-                throw new \Exception($e->getMessage());
-            }
-        }
-
-        throw new \Exception('no_token');
     }
 
     /**
