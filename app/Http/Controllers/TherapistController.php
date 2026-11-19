@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Helpers\CallTokenService;
 use App\Helpers\CryptHelper;
 use App\Helpers\KeycloakHelper;
+use App\Jobs\ApplyUserMfaSetting;
 use App\Helpers\RocketChatHelper;
 use App\Http\Resources\PatientTherapistResource;
 use App\Http\Resources\TherapistListResource;
@@ -335,6 +336,8 @@ class TherapistController extends Controller
         }
 
         DB::commit();
+
+        ApplyUserMfaSetting::dispatch([$therapist->id]);
 
         return ['success' => true, 'message' => 'success_message.user_add'];
     }
