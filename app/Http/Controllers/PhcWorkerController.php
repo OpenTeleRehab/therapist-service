@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\CryptHelper;
 use App\Helpers\KeycloakHelper;
+use App\Jobs\ApplyUserMfaSetting;
 use App\Helpers\RocketChatHelper;
 use App\Http\Resources\PatientPhcWorkerResource;
 use App\Http\Resources\PhcWorkerListResource;
@@ -301,6 +302,8 @@ class PhcWorkerController extends Controller
         }
 
         DB::commit();
+
+        ApplyUserMfaSetting::dispatch([$phcWorker->id]);
 
         return response()->json(['message' => 'success_message.phc_worker_create'], 201);
     }

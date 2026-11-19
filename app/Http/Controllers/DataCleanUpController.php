@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ApplyUserMfaSetting;
 use App\Jobs\ProcessUserDeletion;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -103,6 +104,11 @@ class DataCleanUpController extends Controller
         }
 
         User::where($column, $validatedData['entity_id'])->update($updateData);
+
+        // The users' location changed, re-apply the MFA setting that matches it.
+        $userIds = User::where($column, $validatedData['entity_id'])->pluck('id')->all();
+
+        ApplyUserMfaSetting::dispatchIf(!empty($userIds), $userIds);
 
         return response()->json(['message' => 'Users updated successfully.']);
     }
