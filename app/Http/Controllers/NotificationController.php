@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\CountryHelper;
 use App\Notifications\NewPatient;
 use App\Events\NewPatientNotification;
 use App\Models\Forwarder;
@@ -40,7 +41,13 @@ class NotificationController extends Controller
         }
 
         if (preg_match('/^P[0-9]/', $identity)) {
-            Http::withToken(Forwarder::getAccessToken(Forwarder::PATIENT_SERVICE))->get(env('PATIENT_SERVICE_URL') . '/push-notification', [
+            // The gateway sends patient requests to the country's own patient service (e.g. VN) by this header:
+            // without it the patient isn't found there and gets no push.
+            $countryIsoCode = $request->header('country') ?: CountryHelper::getIsoCodeById(Auth::user()?->country_id);
+
+            Http::withToken(Forwarder::getAccessToken(Forwarder::PATIENT_SERVICE, $countryIsoCode))->withHeaders([
+                'country' => $countryIsoCode,
+            ])->get(env('PATIENT_SERVICE_URL') . '/push-notification', [
                 ...$request->except('sender_chat_user_id'),
                 'sender_chat_user_id' => $senderChatUserId,
             ]);
