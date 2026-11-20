@@ -96,13 +96,18 @@ class Chat extends Notification
                     ]),
                 );
         } else {
-            // Get translations.
-            $translations = TranslationHelper::getTranslations($notifiable->language_id, 'patient_app');
+            // In the recipient's language, not that of the signed-in user who sent the message.
+            $translations = TranslationHelper::getRecipientTranslations($notifiable->language_id, 'patient_app');
+            $body = $this->body;
+            if ($this->translatable) {
+                $body = $translations[$this->body] ?? $this->body;
+            }
 
             $message = CloudMessage::new()
                 ->withNotification([
-                    'title' => str_replace('${name}', $this->title, $translations['chat_message.notification.title']),
-                    'body' => $this->translatable ? $translations[$this->body] : $this->body,
+                    // Just the sender's name when translations couldn't be loaded, rather than dropping the push.
+                    'title' => str_replace('${name}', $this->title, $translations['chat_message.notification.title'] ?? '${name}'),
+                    'body' => $body,
                 ])
                 ->withApnsConfig(
                     ApnsConfig::fromArray([
