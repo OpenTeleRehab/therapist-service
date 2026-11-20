@@ -230,7 +230,7 @@ class ProfileController extends Controller
             $newChatRoom = $request->input('chat_room_id');
             $chatRooms = $user->chat_rooms ?? [];
 
-            if (array_search($newChatRoom, $chatRooms) !== 0) {
+            if (!in_array($newChatRoom, $chatRooms, true)) {
                 $chatRooms[] = $newChatRoom;
                 $user->chat_rooms = $chatRooms;
                 $user->save();
