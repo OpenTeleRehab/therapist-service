@@ -7,87 +7,72 @@ use App\Models\Forwarder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class ActivityController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/activities/list/by-ids",
-     *     tags={"Activity"},
-     *     summary="Activities list by ids",
-     *     operationId="activitiesListByIds",
-     *     @OA\Parameter(
-     *         name="activity_ids[]",
-     *         in="query",
-     *         description="Activity ids",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="array",
-     *              @OA\Items( type="integer"),
-     *          ),
-     *     ),
-     *     @OA\Parameter(
-     *         name="type",
-     *         in="query",
-     *         description="type",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="string",
-     *              enum={"exercise", "material", "questionnaire"}
-     *          ),
-     *     ),
-     *     @OA\Parameter(
-     *         name="day",
-     *         in="query",
-     *         description="day",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="integer"
-     *          ),
-     *     ),
-     *     @OA\Parameter(
-     *         name="week",
-     *         in="query",
-     *         description="week",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="integer"
-     *          ),
-     *     ),
-     *     @OA\Parameter(
-     *         name="treatment_plan_id",
-     *         in="query",
-     *         description="Treatment plan id",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="integer"
-     *          ),
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Operation\Get(
+        path: '/api/activities/list/by-ids',
+        tags: ['Activity'],
+        summary: 'Activities list by ids',
+        operationId: 'activitiesListByIds',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'activity_ids[]',
+                in: 'query',
+                description: 'Activity ids',
+                required: true,
+                schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(type: 'integer')),
+            ),
+            new OA\Parameter(
+                name: 'type',
+                in: 'query',
+                description: 'type',
+                required: true,
+                schema: new OA\Schema(type: 'string', enum: ['exercise', 'material', 'questionnaire']),
+            ),
+            new OA\Parameter(
+                name: 'day',
+                in: 'query',
+                description: 'day',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'week',
+                in: 'query',
+                description: 'week',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'treatment_plan_id',
+                in: 'query',
+                description: 'Treatment plan id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getByIds(Request $request)
     {
-        $activityIds = $request->get('activity_ids', []);
-        $treatmentPlanId = $request->get('treatment_plan_id');
-        $type = $request->get('type');
-        $day = $request->get('day');
-        $week = $request->get('week');
+        $activityIds = $request->input('activity_ids', []);
+        $treatmentPlanId = $request->input('treatment_plan_id');
+        $type = $request->input('type');
+        $day = $request->input('day');
+        $week = $request->input('week');
         $activities = Activity::whereIn('activity_id', $activityIds)
             ->where('type', $type)
             ->where('treatment_plan_id', $treatmentPlanId)
@@ -150,53 +135,43 @@ class ActivityController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/activities/delete/by-ids",
-     *     tags={"Activity"},
-     *     summary="Activities delete by ids",
-     *     operationId="activitiesDeleteByIds",
-     *     @OA\Parameter(
-     *         name="activity_ids[]",
-     *         in="query",
-     *         description="Activity ids",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="array",
-     *              @OA\Items( type="integer"),
-     *          ),
-     *     ),
-     *     @OA\Parameter(
-     *         name="type",
-     *         in="query",
-     *         description="type",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="string",
-     *              enum={"exercise", "material", "questionnaire"}
-     *          ),
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param Request $request
      * @return array
      */
+    #[OA\Operation\Post(
+        path: '/api/activities/delete/by-ids',
+        tags: ['Activity'],
+        summary: 'Activities delete by ids',
+        operationId: 'activitiesDeleteByIds',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'activity_ids[]',
+                in: 'query',
+                description: 'Activity ids',
+                required: true,
+                schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(type: 'integer')),
+            ),
+            new OA\Parameter(
+                name: 'type',
+                in: 'query',
+                description: 'type',
+                required: true,
+                schema: new OA\Schema(type: 'string', enum: ['exercise', 'material', 'questionnaire']),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public static function deleteByIds(Request $request)
     {
-        $activitiesIds = $request->get('activity_ids', []);
+        $activitiesIds = $request->input('activity_ids', []);
 
-        $type = $request->get('type');
+        $type = $request->input('type');
         Activity::where('type', $type)->whereIn('activity_id', $activitiesIds)->delete();
 
         return ['success' => true, 'message' => 'message.activity_delete'];
@@ -217,20 +192,20 @@ class ActivityController extends Controller
         if ($type === Activity::ACTIVITY_TYPE_EXERCISE) {
             $response = Http::withToken($access_token)->get(env('ADMIN_SERVICE_URL') . '/exercise/list/by-ids', [
                 'exercise_ids' => [$activityIds],
-                'lang' => $request->get('lang'),
-                'therapist_id' => $request->get('therapist_id')
+                'lang' => $request->input('lang'),
+                'therapist_id' => $request->input('therapist_id')
             ]);
         } elseif ($type === Activity::ACTIVITY_TYPE_MATERIAL) {
             $response = Http::withToken($access_token)->get(env('ADMIN_SERVICE_URL') . '/education-material/list/by-ids', [
                 'material_ids' => [$activityIds],
-                'lang' => $request->get('lang'),
-                'therapist_id' => $request->get('therapist_id')
+                'lang' => $request->input('lang'),
+                'therapist_id' => $request->input('therapist_id')
             ]);
         } else {
             $response = Http::withToken($access_token)->get(env('ADMIN_SERVICE_URL') . '/questionnaire/list/by-ids', [
                 'questionnaire_ids' => [$activityIds],
-                'lang' => $request->get('lang'),
-                'therapist_id' => $request->get('therapist_id')
+                'lang' => $request->input('lang'),
+                'therapist_id' => $request->input('therapist_id')
             ]);
         }
 

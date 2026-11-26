@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use App\Notifications\Appointment as AppointmentNotification;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Appointment extends Model
 {
@@ -48,6 +49,20 @@ class Appointment extends Model
     ];
 
     /**
+     * Exclude appointments that either participant has cancelled or rejected.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        $inactiveStatuses = [self::STATUS_CANCELLED, self::STATUS_REJECTED];
+
+        return $query->whereNotIn('requester_status', $inactiveStatuses)
+            ->whereNotIn('recipient_status', $inactiveStatuses);
+    }
+
+    /**
      * Bootstrap the model and its traits.
      *
      * @return void
@@ -70,14 +85,14 @@ class Appointment extends Model
     /**
      * Get the options for activity logging.
      *
-     * @return \Spatie\Activitylog\LogOptions
+     * @return \Spatie\Activitylog\Support\LogOptions
      */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logAll()
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
+            ->dontLogEmptyChanges()
             ->logExcept(['id', 'created_at', 'updated_at', 'recipient_id', 'requester_id']);
     }
 

@@ -16,8 +16,8 @@ class ExportController extends Controller
         $user = Auth::user();
         $userId = $user->id;
         $jobId = $userId . now();
-        $lang = $request->get('lang', 'en');
-        $type = $request->get('type');
+        $lang = $request->input('lang', 'en');
+        $type = $request->input('type');
         $country = $request->header('country');
         $payload = [
             'job_id' => $jobId,

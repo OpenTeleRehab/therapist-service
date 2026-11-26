@@ -12,8 +12,8 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
 use Spatie\Activitylog\Models\Activity as ActivityLog;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class User extends Authenticatable
 {
@@ -158,14 +158,14 @@ class User extends Authenticatable
     /**
      * Get the options for activity logging.
      *
-     * @return \Spatie\Activitylog\LogOptions
+     * @return \Spatie\Activitylog\Support\LogOptions
      */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logAll()
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
+            ->dontLogEmptyChanges()
             ->logExcept(['id', 'chat_user_id', 'chat_password' , 'chat_rooms', 'created_at', 'updated_at', 'email_verified_at', 'remember_token', 'password']);
     }
 
@@ -173,9 +173,10 @@ class User extends Authenticatable
      * Modify the activity properties before it is saved.
      *
      * @param \Spatie\Activitylog\Models\Activity $activity
+     * @param string $eventName
      * @return void
      */
-    public function tapActivity(ActivityLog $activity)
+    public function beforeActivityLogged(ActivityLog $activity, string $eventName)
     {
         $authUser = Auth::user();
         if ($authUser->admin_user_id) {

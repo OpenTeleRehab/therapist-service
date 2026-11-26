@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\CallTokenService;
 use App\Helpers\CryptHelper;
 use App\Helpers\KeycloakHelper;
+use App\Jobs\ApplyUserMfaSetting;
 use App\Helpers\RocketChatHelper;
 use App\Http\Resources\PatientTherapistResource;
 use App\Http\Resources\TherapistListResource;
@@ -19,55 +21,46 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
-use Twilio\Jwt\AccessToken;
-use Twilio\Jwt\Grants\VideoGrant;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use OpenApi\Spec as OA;
 
 class TherapistController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/therapist",
-     *     tags={"Therapist"},
-     *     summary="Lists all therapists",
-     *     operationId="therapistList",
-     *     @OA\Parameter(
-     *         name="clinic_id",
-     *         in="query",
-     *         description="Clinic id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="page_size",
-     *         in="query",
-     *         description="Limit",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Operation\Get(
+        path: '/api/therapist',
+        tags: ['Therapist'],
+        summary: 'Lists all therapists',
+        operationId: 'therapistList',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'clinic_id',
+                in: 'query',
+                description: 'Clinic id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'page_size',
+                in: 'query',
+                description: 'Limit',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index(Request $request)
     {
         $data = $request->all();
@@ -79,19 +72,19 @@ class TherapistController extends Controller
             $query = User::query()->where('email', '!=', env('KEYCLOAK_BACKEND_USERNAME'))->where('type', User::TYPE_THERAPIST);
 
             if ($request->has('clinic_id')) {
-                $query->where('clinic_id', $request->get('clinic_id'));
+                $query->where('clinic_id', $request->input('clinic_id'));
             }
 
             if ($request->has('country_id')) {
-                $query->where('country_id', $request->get('country_id'));
+                $query->where('country_id', $request->input('country_id'));
             }
 
             if ($request->has('region_id')) {
-                $query->where('region_id', $request->get('region_id'));
+                $query->where('region_id', $request->input('region_id'));
             }
 
             if ($request->has('province_id')) {
-                $query->where('province_id', $request->get('province_id'));
+                $query->where('province_id', $request->input('province_id'));
             }
 
             if (isset($data['user_type']) && $data['user_type'] === User::ADMIN_GROUP_REGIONAL_ADMIN) {
@@ -117,7 +110,7 @@ class TherapistController extends Controller
             }
 
             if (isset($data['filters'])) {
-                $filters = $request->get('filters');
+                $filters = $request->input('filters');
                 $query->where(function ($query) use ($filters) {
                     foreach ($filters as $filter) {
                         $filterObj = json_decode($filter);
@@ -163,119 +156,95 @@ class TherapistController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/therapist",
-     *     tags={"Therapist"},
-     *     summary="Create therapist",
-     *     operationId="createTherapist",
-     *     @OA\Parameter(
-     *         name="email",
-     *         in="query",
-     *         description="Email",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="first_name",
-     *         in="query",
-     *         description="First name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="last_name",
-     *         in="query",
-     *         description="Last name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="country",
-     *         in="query",
-     *         description="Country_id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="region_id",
-     *         in="query",
-     *         description="Region id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="province_id",
-     *         in="query",
-     *         description="Province id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="limit_patient",
-     *         in="query",
-     *         description="Limit patient",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="clinic",
-     *         in="query",
-     *         description="clinic_id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="language_id",
-     *         in="query",
-     *         description="Language id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="profession",
-     *         in="query",
-     *         description="Profession id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array|void
      */
+    #[OA\Operation\Post(
+        path: '/api/therapist',
+        tags: ['Therapist'],
+        summary: 'Create therapist',
+        operationId: 'createTherapist',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'email',
+                in: 'query',
+                description: 'Email',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'first_name',
+                in: 'query',
+                description: 'First name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'last_name',
+                in: 'query',
+                description: 'Last name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'country',
+                in: 'query',
+                description: 'Country_id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'region_id',
+                in: 'query',
+                description: 'Region id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'province_id',
+                in: 'query',
+                description: 'Province id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'limit_patient',
+                in: 'query',
+                description: 'Limit patient',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'clinic',
+                in: 'query',
+                description: 'clinic_id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'language_id',
+                in: 'query',
+                description: 'Language id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'profession',
+                in: 'query',
+                description: 'Profession id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
         $request->validate([
@@ -290,17 +259,17 @@ class TherapistController extends Controller
         $user = Auth::user();
         DB::beginTransaction();
 
-        $email = $request->get('email');
-        $phone = $request->get('phone');
-        $dialCode = $request->get('dial_code');
-        $firstName = $request->get('first_name');
-        $lastName = $request->get('last_name');
-        $limitPatient = $request->get('limit_patient');
-        $language = $request->get('language_id');
-        $profession = $request->get('profession');
-        $countryIdentity = $request->get('country_identity');
-        $clinicIdentity = $request->get('clinic_identity');
-        $languageCode = $request->get('language_code');
+        $email = $request->input('email');
+        $phone = $request->input('phone');
+        $dialCode = $request->input('dial_code');
+        $firstName = $request->input('first_name');
+        $lastName = $request->input('last_name');
+        $limitPatient = $request->input('limit_patient');
+        $language = $request->input('language_id');
+        $profession = $request->input('profession');
+        $countryIdentity = $request->input('country_identity');
+        $clinicIdentity = $request->input('clinic_identity');
+        $languageCode = $request->input('language_code');
 
         $therapist = User::create([
             'email' => $email,
@@ -368,133 +337,109 @@ class TherapistController extends Controller
 
         DB::commit();
 
+        ApplyUserMfaSetting::dispatch([$therapist->id]);
+
         return ['success' => true, 'message' => 'success_message.user_add'];
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/therapist/{id}",
-     *     tags={"Therapist"},
-     *     summary="Update therapist",
-     *     operationId="updateTherapist",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="language_code",
-     *         in="query",
-     *         description="Language code",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="first_name",
-     *         in="query",
-     *         description="First name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="last_name",
-     *         in="query",
-     *         description="Last name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="limit_patient",
-     *         in="query",
-     *         description="Limit patient",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="language_id",
-     *         in="query",
-     *         description="Language id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="profession",
-     *         in="query",
-     *         description="Profession id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="country",
-     *         in="query",
-     *         description="Country id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="region_id",
-     *         in="query",
-     *         description="Region id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="province_id",
-     *         in="query",
-     *         description="Province id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="clinic",
-     *         in="query",
-     *         description="clinic_id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @param int $id
      *
      * @return array
      */
+    #[OA\Operation\Put(
+        path: '/api/therapist/{id}',
+        tags: ['Therapist'],
+        summary: 'Update therapist',
+        operationId: 'updateTherapist',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'language_code',
+                in: 'query',
+                description: 'Language code',
+                required: false,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'first_name',
+                in: 'query',
+                description: 'First name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'last_name',
+                in: 'query',
+                description: 'Last name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'limit_patient',
+                in: 'query',
+                description: 'Limit patient',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'language_id',
+                in: 'query',
+                description: 'Language id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'profession',
+                in: 'query',
+                description: 'Profession id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'country',
+                in: 'query',
+                description: 'Country id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'region_id',
+                in: 'query',
+                description: 'Region id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'province_id',
+                in: 'query',
+                description: 'Province id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'clinic',
+                in: 'query',
+                description: 'clinic_id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function update(Request $request, $id)
     {
         try {
@@ -523,7 +468,12 @@ class TherapistController extends Controller
             }
             if (isset($data['language_code'])) {
                 try {
-                    $this->updateUserLocale($user->email, $data['language_code']);
+                    KeycloakHelper::updateUser($user->email, [
+                        'firstName' => $dataUpdate['first_name'],
+                        'lastName' => $dataUpdate['last_name'],
+                        'email' => $user->email,
+                        'attributes' => ['locale' => [$data['language_code']]],
+                    ]);
                 } catch (\Exception $e) {
                     return ['success' => false, 'message' => $e->getMessage()];
                 }
@@ -539,47 +489,39 @@ class TherapistController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/therapist/updateStatus/{user}",
-     *     tags={"Therapist"},
-     *     summary="Update user status",
-     *     operationId="updateUserStatus",
-     *     @OA\Parameter(
-     *         name="user",
-     *         in="path",
-     *         description="User id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="enabled",
-     *         in="query",
-     *         description="Enabled",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="boolean"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param Request $request
      * @param \App\Models\User $user
      * @return array
      */
+    #[OA\Operation\Post(
+        path: '/api/therapist/updateStatus/{user}',
+        tags: ['Therapist'],
+        summary: 'Update user status',
+        operationId: 'updateUserStatus',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'user',
+                in: 'path',
+                description: 'User id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'enabled',
+                in: 'query',
+                description: 'Enabled',
+                required: true,
+                schema: new OA\Schema(type: 'boolean'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function updateStatus(Request $request, User $user)
     {
         try {
@@ -637,33 +579,9 @@ class TherapistController extends Controller
      */
     public function getCallAccessToken(Request $request)
     {
-        $twilioAccountSid = env('TWILIO_ACCOUNT_SID');
-        $twilioApiKey = env('TWILIO_API_KEY');
-        $twilioApiSecret = env('TWILIO_API_KEY_SECRET');
+        $token = app(CallTokenService::class)->create(Auth::user(), $request->room_id);
 
-        $user = Auth::user();
-
-        $identity = $user['identity'];
-        $countryId = $user['country_id'];
-        $name = $user['last_name'] . ' ' . $user['first_name'];
-
-        // Create access token, which we will serialize and send to the client.
-        $token = new AccessToken(
-            $twilioAccountSid,
-            $twilioApiKey,
-            $twilioApiSecret,
-            3600,
-            "$identity###$countryId###$name",
-        );
-
-        // Create Video grant.
-        $videoGrant = new VideoGrant();
-        $videoGrant->setRoom($request->room_id);
-
-        // Add grant to token.
-        $token->addGrant($videoGrant);
-
-        return ['success' => true, 'token' => $token->toJWT()];
+        return ['success' => true, 'token' => $token];
     }
 
     /**
@@ -675,7 +593,7 @@ class TherapistController extends Controller
     public function deleteByUserId(User $user, Request $request)
     {
         try {
-            $countryCode = $request->get('country_code');
+            $countryCode = $request->input('country_code');
             $hardDelete = $request->boolean('hard_delete');
             $authUser = Auth::user();
 
@@ -739,7 +657,7 @@ class TherapistController extends Controller
      */
     public function deleteByClinicId(Request $request)
     {
-        $clinicId = $request->get('clinic_id');
+        $clinicId = $request->input('clinic_id');
         $users = User::where('clinic_id', $clinicId)->get();
         if (count($users) > 0) {
             foreach ($users as $user) {
@@ -926,8 +844,35 @@ class TherapistController extends Controller
      */
     public function getByIds(Request $request)
     {
-        $users = User::whereIn('id', json_decode($request->get('ids', [])))->get();
+        $users = User::whereIn('id', json_decode($request->input('ids', [])))->get();
         return ['success' => true, 'data' => TherapistListResource::collection($users)];
+    }
+
+    /**
+     * Find user ids by name, for internal filtering (e.g. treatment plan "created by").
+     *
+     * Not limited to therapists, to match therapist/by-ids which resolves any user type.
+     * Matches "first last" and "last first", since the displayed name order depends on the language.
+     *
+     * @param \Illuminate\Http\Request $request
+     *
+     * @return \Illuminate\Http\JsonResponse JSON response containing the matching user ids.
+     */
+    public function findByName(Request $request)
+    {
+        $name = trim((string) $request->query('name', ''));
+
+        if ($name === '') {
+            return response()->json(['success' => true, 'data' => []], 200);
+        }
+
+        $search = '%' . $name . '%';
+        $ids = User::where(function ($query) use ($search) {
+            $query->whereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", [$search])
+                ->orWhereRaw("CONCAT(last_name, ' ', first_name) LIKE ?", [$search]);
+        })->pluck('id');
+
+        return response()->json(['success' => true, 'data' => $ids], 200);
     }
 
     /**
@@ -937,87 +882,75 @@ class TherapistController extends Controller
      */
     public function getById(Request $request)
     {
-        $user = User::find($request->get('id'));
+        $user = User::find($request->input('id'));
         return $user;
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/therapist/list/by-clinic-id",
-     *     tags={"Therapist"},
-     *     summary="Lists all therapists by clinic",
-     *     operationId="therapistListByClinic",
-     *     @OA\Parameter(
-     *         name="clinic_id",
-     *         in="query",
-     *         description="Clinic id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Operation\Get(
+        path: '/api/therapist/list/by-clinic-id',
+        tags: ['Therapist'],
+        summary: 'Lists all therapists by clinic',
+        operationId: 'therapistListByClinic',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'clinic_id',
+                in: 'query',
+                description: 'Clinic id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getByClinicId(Request $request)
     {
-        $clinicId = $request->get('clinic_id') ?? Auth::user()->clinic_id;
+        $clinicId = $request->input('clinic_id') ?? Auth::user()->clinic_id;
         $users = User::where('clinic_id', $clinicId)->where('enabled', 1)->get();
 
         return ['success' => true, 'data' => TherapistOptionResource::collection($users)];
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/therapist/list/by-country-id",
-     *     tags={"Therapist"},
-     *     summary="Lists all therapists by country",
-     *     operationId="therapistListByCountry",
-     *     @OA\Parameter(
-     *         name="country_id",
-     *         in="query",
-     *         description="Country id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Operation\Get(
+        path: '/api/therapist/list/by-country-id',
+        tags: ['Therapist'],
+        summary: 'Lists all therapists by country',
+        operationId: 'therapistListByCountry',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'country_id',
+                in: 'query',
+                description: 'Country id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getByCountryId(Request $request)
     {
-        $users = User::where('country_id', $request->get('country_id'))->where('enabled', 1)->where('type', User::TYPE_THERAPIST)->get();
+        $users = User::where('country_id', $request->input('country_id'))->where('enabled', 1)->where('type', User::TYPE_THERAPIST)->get();
 
         return ['success' => true, 'data' => TherapistListResource::collection($users)];
     }
@@ -1028,7 +961,7 @@ class TherapistController extends Controller
      */
     public function getUsedProfession(Request $request)
     {
-        $professionId = $request->get('profession_id');
+        $professionId = $request->input('profession_id');
         $therapists = User::where('profession_id', $professionId)->count();
 
         return $therapists > 0;
@@ -1040,8 +973,8 @@ class TherapistController extends Controller
      */
     public function deleteChatRoomById(Request $request)
     {
-        $chatRoomId = $request->get('chat_room_id');
-        $therapistId = $request->get('user_id');
+        $chatRoomId = $request->input('chat_room_id');
+        $therapistId = $request->input('user_id');
 
         $therapist = User::where('id', $therapistId)->first();
         $chatRooms = $therapist['chat_rooms'];
@@ -1054,40 +987,6 @@ class TherapistController extends Controller
         $therapist->save();
 
         return ['success' => true, 'message' => 'success_message.deleted_chat_rooms'];
-    }
-
-    /**
-     * @param string $email
-     * @param string $languageCode
-     *
-     * @return bool
-     * @throws \Exception
-     */
-    private function updateUserLocale($email, $languageCode)
-    {
-        $token = KeycloakHelper::getKeycloakAccessToken();
-
-        if ($token) {
-            try {
-                $userUrl = KeycloakHelper::getUserUrl() . '?email=' . $email;
-
-                $response = Http::withToken($token)->get($userUrl);
-                $keyCloakUsers = $response->json();
-                if (empty($keyCloakUsers)) {
-                    throw new \Exception("User not found in Keycloak");
-                }
-                $user = $keyCloakUsers[0];
-                $url = KeycloakHelper::getUserUrl() . '/' . $user['id'];
-                $user['attributes']['locale'] = [$languageCode];
-                $response = Http::withToken($token)->put($url, $user);
-
-                return $response->successful();
-            } catch (\Exception $e) {
-                throw new \Exception($e->getMessage());
-            }
-        }
-
-        throw new \Exception('no_token');
     }
 
     /**
@@ -1107,8 +1006,8 @@ class TherapistController extends Controller
      */
     public function getPatientByPhoneNumber(Request $request)
     {
-        $phone = $request->get('phone');
-        $patientId = $request->get('patient_id');
+        $phone = $request->input('phone');
+        $patientId = $request->input('patient_id');
 
         $existedPhoneOnGlobalDb = Http::withHeaders([
             'Authorization' => 'Bearer ' . Forwarder::getAccessToken(Forwarder::PATIENT_SERVICE),
@@ -1149,36 +1048,30 @@ class TherapistController extends Controller
      */
     public function getPatientTherapistByIds(Request $request)
     {
-        $ids = json_decode($request->get('ids', []));
+        $ids = json_decode($request->input('ids', []));
         $users = User::whereIn('id', $ids)->get();
 
         return PatientTherapistResource::collection($users);
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/therapist/option/list",
-     *     tags={"User"},
-     *     summary="Lists all users for option list",
-     *     operationId="userOptionList",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Operation\Get(
+        path: '/api/therapist/option/list',
+        tags: ['User'],
+        summary: 'Lists all users for option list',
+        operationId: 'userOptionList',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getUserOptionList(Request $request)
     {
         $auth = Auth::user();
@@ -1204,7 +1097,7 @@ class TherapistController extends Controller
     {
         $therapists = User::where('type', User::TYPE_THERAPIST)
             ->where('email', '!=', env('KEYCLOAK_BACKEND_USERNAME'))
-            ->where('country_id', $request->get('country_id'))
+            ->where('country_id', $request->input('country_id'))
             ->select('id', 'first_name', 'last_name')
             ->get();
         return response()->json(['data' => TherapistOptionResource::collection($therapists)], 200);
@@ -1248,7 +1141,7 @@ class TherapistController extends Controller
      */
     public function getByRegionIds(Request $request)
     {
-        $regionIds = $request->get('region_ids');
+        $regionIds = $request->input('region_ids');
         $therapists = User::whereIn('region_id', $regionIds)
             ->where('type', User::TYPE_THERAPIST)
             ->where('enabled', true)

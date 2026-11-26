@@ -14,11 +14,12 @@ class MfaSettingService
     /**
      * Fetch users to apply MFA setting
      */
-    public function getUsers()
+    public function getUsers(?array $userIds = null)
     {
         $federatedDomains = array_map(fn($d) => strtolower(trim($d)), explode(',', env('FEDERATED_DOMAINS', '')));
 
         return User::query()
+            ->when($userIds !== null, fn($query) => $query->whereIn('id', $userIds))
             ->where('email', '!=', 'hi_backend')
             ->where(function ($query) use ($federatedDomains) {
                 foreach ($federatedDomains as $domain) {

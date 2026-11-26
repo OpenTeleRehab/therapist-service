@@ -20,7 +20,7 @@ class UserController extends Controller
      */
     public function getByIds(Request $request)
     {
-        $ids = $request->get('ids', []);
+        $ids = $request->input('ids', []);
         $users = User::whereIn('id', $ids)->select('id', 'first_name', 'last_name', 'type')->get();
 
         return ['success' => true, 'data' => $users];
@@ -35,7 +35,7 @@ class UserController extends Controller
      */
     public function getByName(Request $request)
     {
-        $name = $request->get('name');
+        $name = $request->input('name');
         $users = $users = User::where('first_name', 'like', '%' . $name . '%')
             ->orWhere('last_name', 'like', '%' . $name . '%')
             ->get();
@@ -52,7 +52,7 @@ class UserController extends Controller
      */
     public function getByType(Request $request)
     {
-        $type = $request->get('type');
+        $type = $request->input('type');
         $users = User::where('type', $type)->get();
 
         return ['success' => true, 'data' => $users];

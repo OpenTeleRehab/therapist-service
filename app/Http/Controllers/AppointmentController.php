@@ -11,57 +11,48 @@ use Illuminate\Support\Facades\Http;
 use App\Models\Forwarder;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class AppointmentController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/appointment",
-     *     tags={"Appointment"},
-     *     summary="Appointment list",
-     *     operationId="appointmentList",
-     *     @OA\Parameter(
-     *         name="date",
-     *         in="query",
-     *         description="Date",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string",
-     *             format="date"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="now",
-     *         in="query",
-     *         description="Now",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string",
-     *             format="date"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Operation\Get(
+        path: '/api/appointment',
+        tags: ['Appointment'],
+        summary: 'Appointment list',
+        operationId: 'appointmentList',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'date',
+                in: 'query',
+                description: 'Date',
+                required: true,
+                schema: new OA\Schema(type: 'string', format: 'date'),
+            ),
+            new OA\Parameter(
+                name: 'now',
+                in: 'query',
+                description: 'Now',
+                required: true,
+                schema: new OA\Schema(type: 'string', format: 'date'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index(Request $request)
     {
-        $date = date_create_from_format(config('settings.date_format'), $request->get('date'));
-        $now = $request->get('now');
+        $date = date_create_from_format(config('settings.date_format'), $request->input('date'));
+        $now = $request->input('now');
         $authUser = Auth::user();
         $userId = $authUser->id;
 
@@ -111,9 +102,9 @@ class AppointmentController extends Controller
                 ->where('unread', true);
         })->count();
 
-        if ($request->get('selected_from_date')) {
-            $selectedFromDate = date_create_from_format('Y-m-d H:i:s', $request->get('selected_from_date'));
-            $selectedToDate = date_create_from_format('Y-m-d H:i:s', $request->get('selected_to_date'));
+        if ($request->input('selected_from_date')) {
+            $selectedFromDate = date_create_from_format('Y-m-d H:i:s', $request->input('selected_from_date'));
+            $selectedToDate = date_create_from_format('Y-m-d H:i:s', $request->input('selected_to_date'));
 
             $appointments->where('start_date', '>=', $selectedFromDate)
                 ->where('start_date', '<=', $selectedToDate);
@@ -136,58 +127,46 @@ class AppointmentController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/appointment",
-     *     tags={"Appointment"},
-     *     summary="Create appointment",
-     *     operationId="createAppointment",
-     *     @OA\Parameter(
-     *         name="from",
-     *         in="query",
-     *         description="From",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string",
-     *             format="date-time(yyyy-mm-dd hh:mm:ss)"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="to",
-     *         in="query",
-     *         description="To",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string",
-     *             format="date-time(yyyy-mm-dd hh:mm:ss)"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="recipient_id",
-     *         in="query",
-     *         description="Recipient id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Operation\Post(
+        path: '/api/appointment',
+        tags: ['Appointment'],
+        summary: 'Create appointment',
+        operationId: 'createAppointment',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'from',
+                in: 'query',
+                description: 'From',
+                required: true,
+                schema: new OA\Schema(type: 'string', format: 'date-time(yyyy-mm-dd hh:mm:ss)'),
+            ),
+            new OA\Parameter(
+                name: 'to',
+                in: 'query',
+                description: 'To',
+                required: true,
+                schema: new OA\Schema(type: 'string', format: 'date-time(yyyy-mm-dd hh:mm:ss)'),
+            ),
+            new OA\Parameter(
+                name: 'recipient_id',
+                in: 'query',
+                description: 'Recipient id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
         $request->validate([
@@ -196,10 +175,10 @@ class AppointmentController extends Controller
             'to' => 'required|string',
             'type' => 'required|in:online,in_person',
         ]);
-        $startDate = date_create_from_format('Y-m-d H:i:s', $request->get('from'));
-        $endDate = date_create_from_format('Y-m-d H:i:s', $request->get('to'));
+        $startDate = date_create_from_format('Y-m-d H:i:s', $request->input('from'));
+        $endDate = date_create_from_format('Y-m-d H:i:s', $request->input('to'));
         $requesterId = Auth::user()->id;
-        $recipientId = $request->get('recipient_id');
+        $recipientId = $request->input('recipient_id');
 
         // Check if overlap with any appointment.
         $overlap = $this->validateOverlap($startDate, $endDate, $requesterId, $recipientId, $request->header('country'));
@@ -214,67 +193,55 @@ class AppointmentController extends Controller
             'recipient_status' => Appointment::STATUS_INVITED,
             'start_date' => $startDate,
             'end_date' => $endDate,
-            'note' => $request->get('note'),
-            'type' => $request->get('type'),
+            'note' => $request->input('note'),
+            'type' => $request->input('type'),
         ]);
 
         return ['success' => true, 'message' => 'success_message.appointment_add'];
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/appointment/{id}",
-     *     tags={"Appointment"},
-     *     summary="Update appointment",
-     *     operationId="updateAppointment",
-     *     @OA\Parameter(
-     *         name="from",
-     *         in="query",
-     *         description="From",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string",
-     *             format="date-time(yyyy-mm-dd hh:mm:ss)"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="to",
-     *         in="query",
-     *         description="To",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string",
-     *             format="date-time(yyyy-mm-dd hh:mm:ss)"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @param \App\Models\Appointment $appointment
      *
      * @return array
      */
+    #[OA\Operation\Put(
+        path: '/api/appointment/{id}',
+        tags: ['Appointment'],
+        summary: 'Update appointment',
+        operationId: 'updateAppointment',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'from',
+                in: 'query',
+                description: 'From',
+                required: true,
+                schema: new OA\Schema(type: 'string', format: 'date-time(yyyy-mm-dd hh:mm:ss)'),
+            ),
+            new OA\Parameter(
+                name: 'to',
+                in: 'query',
+                description: 'To',
+                required: true,
+                schema: new OA\Schema(type: 'string', format: 'date-time(yyyy-mm-dd hh:mm:ss)'),
+            ),
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function update(Request $request, Appointment $appointment)
     {
         $request->validate([
@@ -283,8 +250,8 @@ class AppointmentController extends Controller
             'type' => 'required|in:online,in_person',
         ]);
 
-        $startDate = date_create_from_format('Y-m-d H:i:s', $request->get('from'));
-        $endDate = date_create_from_format('Y-m-d H:i:s', $request->get('to'));
+        $startDate = date_create_from_format('Y-m-d H:i:s', $request->input('from'));
+        $endDate = date_create_from_format('Y-m-d H:i:s', $request->input('to'));
 
         // Check if overlap with any appointment.
         $overlap = $this->validateOverlap($startDate, $endDate, $appointment->requester_id, $appointment->recipient_id,$request->header('country'), $appointment->id);
@@ -295,8 +262,8 @@ class AppointmentController extends Controller
         $updateFile = [
             'start_date' => $startDate,
             'end_date' => $endDate,
-            'note' => $request->get('note'),
-            'type' => $request->get('type'),
+            'note' => $request->input('note'),
+            'type' => $request->input('type'),
         ];
 
         // Update recipient status if appointment data changed.
@@ -325,27 +292,9 @@ class AppointmentController extends Controller
      */
     private function validateOverlap($startDate, $endDate, $requesterId, $recipientId, $country, $appointmentId = null)
     {
-        $overlap = Appointment::where(function ($query) use ($requesterId, $recipientId) {
-            // Case 1: requesterId as requester
-            $query->where(function ($q) use ($requesterId) {
-                $q->where('requester_id', $requesterId)
-                ->where('requester_status', '!=', Appointment::STATUS_CANCELLED);
-            })
-            // Case 2: requesterId as recipient
-            ->orWhere(function ($q) use ($requesterId) {
-                $q->where('recipient_id', $requesterId)
-                ->where('recipient_status', '!=', Appointment::STATUS_REJECTED);
-            })
-            // Case 3: recipientId as requester
-            ->orWhere(function ($q) use ($recipientId) {
-                $q->where('requester_id', $recipientId)
-                ->where('requester_status', '!=', Appointment::STATUS_CANCELLED);
-            })
-            // Case 4: recipientId as recipient
-            ->orWhere(function ($q) use ($recipientId) {
-                $q->where('recipient_id', $recipientId)
-                ->where('recipient_status', '!=', Appointment::STATUS_REJECTED);
-            });
+        $overlap = Appointment::active()->where(function ($query) use ($requesterId, $recipientId) {
+            $query->whereIn('requester_id', [$requesterId, $recipientId])
+                ->orWhereIn('recipient_id', [$requesterId, $recipientId]);
         })
         ->where('start_date', '<', $endDate)
         ->where('end_date', '>', $startDate);
@@ -396,34 +345,6 @@ class AppointmentController extends Controller
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/appointment/{id}",
-     *     tags={"Appointment"},
-     *     summary="Delete appointment",
-     *     operationId="deleteAppointment",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \App\Models\Appointment $appointment
      *
      *  @param \Illuminate\Http\Request $request
@@ -431,6 +352,28 @@ class AppointmentController extends Controller
      * @return array
      * @throws \Exception
      */
+    #[OA\Operation\Delete(
+        path: '/api/appointment/{id}',
+        tags: ['Appointment'],
+        summary: 'Delete appointment',
+        operationId: 'deleteAppointment',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy(Appointment $appointment)
     {
         if ($appointment->requester_id === Auth::user()->id) {
@@ -457,7 +400,11 @@ class AppointmentController extends Controller
             'unread' => true,
         ]);
 
-        $appointment->requester->notify(new AppointmentNotification($appointment, Appointment::STATUS_REJECTED));
+        try {
+            $appointment->requester->notify(new AppointmentNotification($appointment, Appointment::STATUS_REJECTED));
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+        }
 
         $message = 'success_message.appointment_update';
         return ['success' => true, 'message' => $message, 'data' => new AppointmentResource($appointment)];
@@ -484,20 +431,13 @@ class AppointmentController extends Controller
      */
     public function countOverlapAppointment(Request $request)
     {
-        $therapistId = $request->get('therapist_id');
-        $startDate = date_create_from_format('Y-m-d H:i:s', $request->get('start_date'));
-        $endDate = date_create_from_format('Y-m-d H:i:s', $request->get('end_date'));
+        $therapistId = $request->input('therapist_id');
+        $startDate = date_create_from_format('Y-m-d H:i:s', $request->input('start_date'));
+        $endDate = date_create_from_format('Y-m-d H:i:s', $request->input('end_date'));
 
-        $overlap = Appointment::where(function ($query) use ($therapistId) {
-            $query->orWhere(function ($q) use ($therapistId) {
-                $q->where('requester_id', $therapistId)
-                ->where('requester_status', '!=', Appointment::STATUS_CANCELLED);
-            });
-
-            $query->orWhere(function ($q) use ($therapistId) {
-                $q->where('recipient_id', $therapistId)
-                    ->where('recipient_status', '!=', Appointment::STATUS_REJECTED);
-                });
+        $overlap = Appointment::active()->where(function ($query) use ($therapistId) {
+                $query->where('requester_id', $therapistId)
+                    ->orWhere('recipient_id', $therapistId);
             })
             ->where('start_date', '<', $endDate)
             ->where('end_date', '>', $startDate);

@@ -27,7 +27,7 @@ class PhcWorkerListResource extends JsonResource
             'chat_rooms' => $this->chat_rooms,
         ];
 
-        if ($request->get('user_type') === User::ADMIN_GROUP_PHC_SERVICE_ADMIN ) {
+        if ($request->input('user_type') === User::ADMIN_GROUP_PHC_SERVICE_ADMIN ) {
             $resource = array_merge($resource, [
                 'first_name' => $this->first_name,
                 'last_name' => $this->last_name,
