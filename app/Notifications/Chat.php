@@ -64,7 +64,9 @@ class Chat extends Notification
         $messaging = app(Messaging::class);
 
         // Create the message.
-        if (str_starts_with($this->body, 'jitsi_call') && (str_ends_with($this->body, '_started') || str_ends_with($this->body, '_missed') || str_ends_with($this->body, '_accepted'))) {
+        // Every call status goes as data: the app handles it (an ended or busy one takes the call off the system
+        // call screen), and as an alert iOS showed the raw status, also with the app open.
+        if (str_starts_with($this->body, 'jitsi_call')) {
             $message = CloudMessage::new()
                 ->withData([
                     '_id' => $this->id,
