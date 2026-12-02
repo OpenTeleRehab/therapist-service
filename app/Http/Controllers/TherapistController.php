@@ -443,44 +443,38 @@ class TherapistController extends Controller
     public function update(Request $request, $id)
     {
         try {
-            $user = User::findOrFail($id);
             $request->validate([
                 'first_name' => 'required|string|max:255',
                 'last_name' => 'required|string|max:255',
                 'limit_patient' => 'required|integer',
             ]);
-            $data = $request->all();
-            $dataUpdate = [
-                'first_name' => $data['first_name'],
-                'last_name' => $data['last_name'],
-                'phone' => $data['phone'],
-                'dial_code' => $data['dial_code'],
-            ];
 
-            if (isset($data['language_id'])) {
-                $dataUpdate['language_id'] = $data['language_id'];
-            }
-            if (isset($data['profession'])) {
-                $dataUpdate['profession_id'] = $data['profession'];
-            }
-            if (isset($data['limit_patient'])) {
-                $dataUpdate['limit_patient'] = $data['limit_patient'];
-            }
-            if (isset($data['language_code'])) {
-                try {
-                    KeycloakHelper::updateUser($user->email, [
-                        'firstName' => $dataUpdate['first_name'],
-                        'lastName' => $dataUpdate['last_name'],
-                        'email' => $user->email,
-                        'attributes' => ['locale' => [$data['language_code']]],
-                    ]);
-                } catch (\Exception $e) {
-                    return ['success' => false, 'message' => $e->getMessage()];
+            DB::transaction(function () use ($request, $id) {
+                $data = $request->all();
+
+                $user = User::findOrFail($id);
+
+                $dataUpdate = [
+                    'first_name' => $data['first_name'],
+                    'last_name'  => $data['last_name'],
+                    'phone'      => $data['phone'],
+                    'dial_code'  => $data['dial_code'],
+                ];
+
+                if (isset($data['language_id'])) {
+                    $dataUpdate['language_id'] = $data['language_id'];
                 }
-            }
+                if (isset($data['profession'])) {
+                    $dataUpdate['profession_id'] = $data['profession'];
+                }
+                if (isset($data['limit_patient'])) {
+                    $dataUpdate['limit_patient'] = $data['limit_patient'];
+                }
 
-            $user->update($dataUpdate);
+                $user->update($dataUpdate);
 
+                KeycloakHelper::syncUserProfile($user, $request->input('language_code'));
+            });
         } catch (\Exception $e) {
             return ['success' => false, 'message' => $e->getMessage()];
         }

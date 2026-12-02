@@ -684,4 +684,40 @@ class KeycloakHelper
 
         throw new \Exception('no_token');
     }
+
+    /**
+     * Sync a user's name, and locale when a language code is given, to Keycloak.
+     *
+     * Call it after saving the user, inside the same DB transaction: it throws when
+     * Keycloak rejects the update, so the transaction rolls back. It does nothing when
+     * the name did not change and no language code is given.
+     *
+     * @param \App\Models\User $user the user, already saved
+     * @param string|null $languageCode locale to set, e.g. "en"; null leaves the locale unchanged
+     * @param string $errorMessage message of the exception thrown on failure
+     * @return void
+     * @throws \Exception
+     */
+    public static function syncUserProfile(
+        \App\Models\User $user,
+        ?string $languageCode = null,
+        string $errorMessage = 'error_message.user_update'
+    ): void {
+        if (!$user->wasChanged(['first_name', 'last_name']) && empty($languageCode)) {
+            return;
+        }
+
+        $data = [
+            'firstName' => $user->first_name,
+            'lastName' => $user->last_name,
+        ];
+
+        if (!empty($languageCode)) {
+            $data['attributes'] = ['locale' => [$languageCode]];
+        }
+
+        if (!self::updateUser($user->email, $data)) {
+            throw new \Exception($errorMessage);
+        }
+    }
 }

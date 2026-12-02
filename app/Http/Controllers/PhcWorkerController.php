@@ -381,35 +381,26 @@ class PhcWorkerController extends Controller
     public function update(Request $request, $id)
     {
         try {
-            $user = User::findOrFail($id);
-            $request->validate([
-                'first_name' => 'required|string|max:255',
-                'last_name' => 'required|string|max:255',
-                'limit_patient' => 'required|integer',
-            ]);
-            $dataUpdate = [
-                'first_name' => $request->input('first_name'),
-                'last_name' => $request->input('last_name'),
-                'limit_patient' => $request->input('limit_patient'),
-                'phone' => $request->input('phone'),
-                'dial_code' => $request->input('dial_code'),
-                'profession_id' => $request->input('profession_id'),
-                'language_id' => $request->input('language_id'),
-            ];
-            if ($request->has('language_code')) {
-                try {
-                    KeycloakHelper::updateUser($user->email, [
-                        'firstName' => $dataUpdate['first_name'],
-                        'lastName' => $dataUpdate['last_name'],
-                        'email' => $user->email,
-                        'attributes' => ['locale' => [$request->input('language_code')]],
-                    ]);
-                } catch (\Exception $e) {
-                    return response()->json(['message' => $e->getMessage()], 500);
-                }
-            }
+            DB::transaction(function () use ($request, $id) {
+                $user = User::findOrFail($id);
+                $request->validate([
+                    'first_name' => 'required|string|max:255',
+                    'last_name' => 'required|string|max:255',
+                    'limit_patient' => 'required|integer',
+                ]);
+                $dataUpdate = [
+                    'first_name' => $request->input('first_name'),
+                    'last_name' => $request->input('last_name'),
+                    'limit_patient' => $request->input('limit_patient'),
+                    'phone' => $request->input('phone'),
+                    'dial_code' => $request->input('dial_code'),
+                    'profession_id' => $request->input('profession_id'),
+                    'language_id' => $request->input('language_id'),
+                ];
+                $user->update($dataUpdate);
 
-            $user->update($dataUpdate);
+                KeycloakHelper::syncUserProfile($user, $request->input('language_code'));
+            });
         } catch (\Exception $e) {
             return response()->json(['message' => $e->getMessage()], 500);
         }
