@@ -248,6 +248,26 @@ class ProfileController extends Controller
     }
 
     /**
+     * Record a logout in the audit log, called by the web app right before it signs the user out of Keycloak.
+     *
+     * @return array
+     */
+    public function logout()
+    {
+        $user = Auth::user();
+
+        activity()
+            ->useLog('therapist_service')
+            ->performedOn($user)
+            ->causedBy($user)
+            ->event('logout')
+            ->withChanges(['attributes' => ['user_id' => $user->id]])
+            ->log('logout');
+
+        return ['success' => true];
+    }
+
+    /**
      * @param User $user
      * @return \Illuminate\Http\JsonResponse
      */

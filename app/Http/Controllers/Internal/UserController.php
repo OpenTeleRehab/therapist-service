@@ -36,8 +36,7 @@ class UserController extends Controller
     public function getByName(Request $request)
     {
         $name = $request->input('name');
-        $users = $users = User::where('first_name', 'like', '%' . $name . '%')
-            ->orWhere('last_name', 'like', '%' . $name . '%')
+        $users = User::whereRaw("CONCAT_WS(' ', last_name, first_name) LIKE ?", ['%' . $name . '%'])
             ->get();
 
         return ['success' => true, 'data' => $users];

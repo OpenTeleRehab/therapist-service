@@ -166,7 +166,9 @@ class User extends Authenticatable
             ->logAll()
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
-            ->logExcept(['id', 'chat_user_id', 'chat_password' , 'chat_rooms', 'created_at', 'updated_at', 'email_verified_at', 'remember_token', 'password']);
+            ->logExcept(['id', 'chat_user_id', 'chat_password' , 'chat_rooms', 'created_at', 'updated_at', 'email_verified_at', 'remember_token', 'password'])
+            // A changed last_login means the user signed in, so log it as a login rather than an update.
+            ->setDescriptionForEvent(fn (string $eventName) => $eventName === 'updated' && $this->wasChanged('last_login') ? 'login' : $eventName);
     }
 
     /**
@@ -178,6 +180,10 @@ class User extends Authenticatable
      */
     public function beforeActivityLogged(ActivityLog $activity, string $eventName)
     {
+        if ($activity->description === 'login') {
+            $activity->event = 'login';
+        }
+
         $authUser = Auth::user();
         if ($authUser->admin_user_id) {
             $activity->causer_id = $authUser->admin_user_id;
