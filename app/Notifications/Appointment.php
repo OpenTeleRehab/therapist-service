@@ -83,6 +83,9 @@ class Appointment extends Notification
                 'title' => $title,
                 'start_date' => $this->appointment->start_date->format('Y-m-d H:i:s'),
                 'end_date' => $this->appointment->end_date->format('Y-m-d H:i:s'),
+                // Without a `patient_id`, which the patient service's pushes have: the app tells the two kinds of
+                // appointments (whose ids overlap) apart by it
+                'appointment_id' => (string) $this->appointment->id,
             ])
             ->withApnsConfig(
                 ApnsConfig::fromArray([
