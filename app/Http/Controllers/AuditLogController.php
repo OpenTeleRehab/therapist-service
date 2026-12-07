@@ -55,10 +55,7 @@ class AuditLogController extends Controller
 
             $auditLogs->where(function ($query) use ($searchValue, $adminIds) {
                 $query->whereHas('user', function ($q) use ($searchValue) {
-                    $q->where(function ($q) use ($searchValue) {
-                        $q->where('first_name', 'like', '%' . $searchValue . '%')
-                        ->orWhere('last_name', 'like', '%' . $searchValue . '%');
-                    });
+                    $q->whereRaw("CONCAT_WS(' ', last_name, first_name) LIKE ?", ['%' . $searchValue . '%']);
                 })
                 ->where('log_name', '<>', ExtendActivity::ADMIN_SERVICE);
 
@@ -88,10 +85,7 @@ class AuditLogController extends Controller
 
                         $query->where(function ($subQuery) use ($filterObj, $adminIds) {
                             $subQuery->whereHas('user', function ($q) use ($filterObj) {
-                                $q->where(function ($q) use ($filterObj) {
-                                    $q->where('first_name', 'like', '%' . $filterObj->value . '%')
-                                    ->orWhere('last_name', 'like', '%' . $filterObj->value . '%');
-                                });
+                                $q->whereRaw("CONCAT_WS(' ', last_name, first_name) LIKE ?", ['%' . $filterObj->value . '%']);
                             })
                             ->where('log_name', '<>', ExtendActivity::ADMIN_SERVICE);
 

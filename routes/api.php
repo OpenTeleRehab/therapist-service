@@ -115,6 +115,7 @@ Route::group(['middleware' => ['auth:api', 'account.enabled', 'verify.data.acces
     Route::put('user/update-information', [ProfileController::class, 'updateUserProfile'])->middleware('role:manage_own_profile');
     Route::put('user/add-new-chatroom', [ProfileController::class, 'addNewChatRoom'])->middleware('role:manage_own_profile');
     Route::put('user/update-last-access', [ProfileController::class, 'updateLastAccess'])->middleware('role:manage_own_profile');
+    Route::post('user/logout', [ProfileController::class, 'logout'])->middleware('role:manage_own_profile');
 
     // Transfer
     Route::get('transfer/accept/{transfer}', [TransferController::class, 'accept'])->middleware('role:manage_transfer');

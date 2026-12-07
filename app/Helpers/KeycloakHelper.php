@@ -720,4 +720,20 @@ class KeycloakHelper
             throw new \Exception($errorMessage);
         }
     }
+
+    /* Get the time the current user last signed in to Keycloak (the auth_time claim of the access token).
+     * It stays the same across token refreshes, so it only changes on a real new login.
+     *
+     * @return \Carbon\Carbon
+     */
+    public static function getAuthTime()
+    {
+        $decodedToken = json_decode(Auth::token(), true);
+
+        if (empty($decodedToken['auth_time'])) {
+            return now();
+        }
+
+        return Carbon::createFromTimestamp($decodedToken['auth_time'], config('app.timezone'));
+    }
 }

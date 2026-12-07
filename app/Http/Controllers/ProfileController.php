@@ -35,22 +35,17 @@ class ProfileController extends Controller
     public function getUserProfile(Request $request)
     {
         $user = Auth::user();
-        $data = [];
+        $data = ['last_login' => KeycloakHelper::getAuthTime()];
         // Update enabled to true when first login.
         if (!$user->last_login) {
-            $data = [
-                'last_login' => now(),
-                'enabled' => true,
-            ];
+            $data['enabled'] = true;
         }
 
         if ($request->has('language_id')) {
             $data['language_id'] = $request->language_id;
         }
 
-        if (!empty($data)) {
-            $user->update($data);
-        }
+        $user->update($data);
 
         return new ProfileResource($user);
     }
@@ -243,13 +238,33 @@ class ProfileController extends Controller
         try {
             $user = Auth::user();
             $user->update([
-                'last_login' => now(),
+                'last_login' => KeycloakHelper::getAuthTime(),
                 'enabled' => true,
             ]);
             return ['success' => true, 'message' => 'Successful'];
         } catch (\Exception $e) {
             return ['success' => false, 'message' => $e->getMessage()];
         }
+    }
+
+    /**
+     * Record a logout in the audit log, called by the web app right before it signs the user out of Keycloak.
+     *
+     * @return array
+     */
+    public function logout()
+    {
+        $user = Auth::user();
+
+        activity()
+            ->useLog('therapist_service')
+            ->performedOn($user)
+            ->causedBy($user)
+            ->event('logout')
+            ->withChanges(['attributes' => ['user_id' => $user->id]])
+            ->log('logout');
+
+        return ['success' => true];
     }
 
     /**
