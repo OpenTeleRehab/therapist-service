@@ -994,45 +994,37 @@ class TherapistController extends Controller
     }
 
     /**
+     * Whether another patient, of any patient service or organization, signs in with the phone.
+     *
      * @param Request $request
      *
      * @return mixed
      */
     public function getPatientByPhoneNumber(Request $request)
     {
-        $phone = $request->input('phone');
-        $patientId = $request->input('patient_id');
+        // The patient's own service checks the others: patient ids are of one service only.
+        $country = $request->header('country');
 
-        $existedPhoneOnGlobalDb = Http::withHeaders([
-            'Authorization' => 'Bearer ' . Forwarder::getAccessToken(Forwarder::PATIENT_SERVICE),
-        ])->get(env('PATIENT_SERVICE_URL') . '/patient/count/by-phone-number', [
-            'phone' => $phone,
-            'patientId' => $patientId
-        ]);
-
-        $existedPhoneOnVN = Http::withHeaders([
-            'Authorization' => 'Bearer ' . Forwarder::getAccessToken(Forwarder::PATIENT_SERVICE, config('settings.vn_country_iso')),
-            'country' => config('settings.vn_country_iso')
-        ])->get(env('PATIENT_SERVICE_URL') . '/patient/count/by-phone-number', [
-            'phone' => $phone,
-            'patientId' => $patientId
-        ]);
-
-        if (!empty($existedPhoneOnGlobalDb) && $existedPhoneOnGlobalDb->successful()) {
-            $patientData = $existedPhoneOnGlobalDb->json();
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . Forwarder::getAccessToken(Forwarder::PATIENT_SERVICE, $country),
+                'country' => $country,
+            ])->timeout(30)->get(env('PATIENT_SERVICE_URL') . '/patient/count/by-phone-number', [
+                'phone' => $request->input('phone'),
+                'patientId' => $request->input('patient_id'),
+                'everywhere' => 1,
+            ]);
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            Log::error('Cannot check the phone of a patient', ['error' => $e->getMessage()]);
+            return response()->json(['success' => false], 503);
         }
 
-        if (!empty($existedPhoneOnVN) && $existedPhoneOnVN->successful()) {
-            $patientDataVN = $existedPhoneOnVN->json();
+        // Not "not taken" when it cannot tell: the patient service checks again when saving.
+        if (!$response->successful()) {
+            return response()->json(['success' => false], 503);
         }
 
-        $data = 0;
-
-        if ($patientData > 0 || $patientDataVN > 0) {
-            $data = 1;
-        }
-
-        return ['success' => true, 'data' => $data];
+        return ['success' => true, 'data' => (int) $response->json() > 0 ? 1 : 0];
     }
 
     /**
