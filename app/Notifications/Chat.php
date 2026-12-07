@@ -128,6 +128,15 @@ class Chat extends Notification
                         'priority' => 'high',
                     ]),
                 );
+
+            // The room the app opens when the notification is tapped. Never add a `body` here: store versions of the
+            // old app take a push whose data has one as an incoming call.
+            if (filled($this->rid)) {
+                $message = $message->withData([
+                    'event_type' => 'chat_message',
+                    'rid' => $this->rid,
+                ]);
+            }
         }
 
         $devices = $notifiable->devices;
