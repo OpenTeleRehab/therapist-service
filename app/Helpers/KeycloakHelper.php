@@ -69,14 +69,8 @@ class KeycloakHelper
     {
         $access_token = Cache::get(self::THERAPIST_ACCESS_TOKEN);
 
-        if ($access_token) {
-            $token_arr = explode('.', $access_token);
-            $token_obj = json_decode(JWT::urlsafeB64Decode($token_arr[1]), true);
-            $expiresAt = Carbon::createFromTimestamp((int) $token_obj['exp'])->subMinute();
-
-            if (now()->lessThan($expiresAt)) {
-                return $access_token;
-            }
+        if (self::isUnexpired($access_token)) {
+            return $access_token;
         }
 
         return self::generateKeycloakToken(KEYCLOAK_TOKEN_URL, env('KEYCLOAK_BACKEND_SECRET'), self::THERAPIST_ACCESS_TOKEN);
@@ -92,14 +86,8 @@ class KeycloakHelper
         $gadminUsername = env('GADMIN_KEYCLOAK_BACKEND_USERNAME');
         $gadminPassword = env('GADMIN_KEYCLOAK_BACKEND_PASSWORD');
 
-        if ($access_token) {
-            $token_arr = explode('.', $access_token);
-            $token_obj = json_decode(JWT::urlsafeB64Decode($token_arr[1]), true);
-            $expiresAt = Carbon::createFromTimestamp((int) $token_obj['exp'])->subMinute();
-
-            if (now()->lessThan($expiresAt)) {
-                return $access_token;
-            }
+        if (self::isUnexpired($access_token)) {
+            return $access_token;
         }
 
         return self::generateKeycloakToken(GADMIN_KEYCLOAK_TOKEN_URL, env('GADMIN_KEYCLOAK_BACKEND_SECRET'), self::GADMIN_ACCESS_TOKEN, $gadminClientId, $gadminUsername, $gadminPassword);
@@ -115,14 +103,8 @@ class KeycloakHelper
         $adminUsername = env('ADMIN_KEYCLOAK_BACKEND_USERNAME');
         $adminPassword = env('ADMIN_KEYCLOAK_BACKEND_PASSWORD');
 
-        if ($access_token) {
-            $token_arr = explode('.', $access_token);
-            $token_obj = json_decode(JWT::urlsafeB64Decode($token_arr[1]), true);
-            $expiresAt = Carbon::createFromTimestamp((int) $token_obj['exp'])->subMinute();
-
-            if (now()->lessThan($expiresAt)) {
-                return $access_token;
-            }
+        if (self::isUnexpired($access_token)) {
+            return $access_token;
         }
 
         return self::generateKeycloakToken(ADMIN_KEYCLOAK_TOKEN_URL, env('ADMIN_KEYCLOAK_BACKEND_SECRET'), self::ADMIN_ACCESS_TOKEN, $adminClientId, $adminUsername, $adminPassword);
@@ -138,14 +120,8 @@ class KeycloakHelper
         $cache_key = $host === strtoupper(config('settings.vn_country_iso')) ? self::VN_PATIENT_ACCESS_TOKEN : self::PATIENT_ACCESS_TOKEN;
         $access_token = Cache::get($cache_key);
 
-        if ($access_token) {
-            $token_arr = explode('.', $access_token);
-            $token_obj = json_decode(JWT::urlsafeB64Decode($token_arr[1]), true);
-            $expiresAt = Carbon::createFromTimestamp((int) $token_obj['exp'])->subMinute();
-
-            if (now()->lessThan($expiresAt)) {
-                return $access_token;
-            }
+        if (self::isUnexpired($access_token)) {
+            return $access_token;
         }
 
         $response = Http::withHeaders(['country' => $host])->post(PATIENT_LOGIN_URL, [
@@ -432,6 +408,25 @@ class KeycloakHelper
         }
 
         return $userGroups;
+    }
+
+    /**
+     * Whether a cached token is a JWT that has more than a minute left. Anything else, such as a value that isn't a JWT, is requested again.
+     *
+     * @param mixed $token
+     *
+     * @return bool
+     */
+    private static function isUnexpired($token)
+    {
+        if (!is_string($token)) {
+            return false;
+        }
+
+        $parts = explode('.', $token);
+        $payload = isset($parts[1]) ? json_decode(JWT::urlsafeB64Decode($parts[1]), true) : null;
+
+        return isset($payload['exp']) && now()->lessThan(Carbon::createFromTimestamp((int) $payload['exp'])->subMinute());
     }
 
     /**
