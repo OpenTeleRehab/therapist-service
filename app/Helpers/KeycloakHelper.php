@@ -4,6 +4,7 @@ namespace App\Helpers;
 
 use Carbon\Carbon;
 use Firebase\JWT\JWT;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -187,26 +188,43 @@ class KeycloakHelper
     public static function forgetUserPassword($email)
     {
         $token = self::getKeycloakAccessToken();
-        $userUrl = self::getUserUrl() . '?email=' . $email;
 
-        $userResponse = Http::withToken($token)->get($userUrl);
-
-        if ($userResponse->successful()) {
-            $user = $userResponse->json();
-
-            $executeUrl = self::getUserUrl() . '/' . $user[0]['id'] . '/execute-actions-email';
-
-            $executeResponse = Http::withToken($token)->put(
-                $executeUrl,
-                ['UPDATE_PASSWORD']
-            );
-
-            if ($executeResponse->successful()) {
-                return true;
-            }
+        try {
+            $userId = self::findUserIdByEmail($token, $email);
+        } catch (RequestException $e) {
+            return false;
         }
 
-        return false;
+        // No account has this email.
+        if (!$userId) {
+            return false;
+        }
+
+        $executeUrl = self::getUserUrl() . '/' . $userId . '/execute-actions-email';
+
+        return Http::withToken($token)->put($executeUrl, ['UPDATE_PASSWORD'])->successful();
+    }
+
+    /**
+     * The id of the Keycloak user whose email is exactly this one, upper or lower case aside.
+     *
+     * @param string|null $token
+     * @param string $email
+     *
+     * @return string|null null when no Keycloak user has this email
+     * @throws RequestException when Keycloak cannot be asked
+     * @throws \Illuminate\Http\Client\ConnectionException
+     */
+    public static function findUserIdByEmail($token, $email)
+    {
+        // Without exact, Keycloak returns every user whose email contains the given text.
+        $users = Http::withToken($token)->get(self::getUserUrl(), [
+            'email' => $email,
+            'exact' => 'true',
+        ])->throw()->json();
+
+        return collect($users ?? [])
+            ->first(fn ($user) => strcasecmp($user['email'] ?? '', $email) === 0)['id'] ?? null;
     }
 
     /**

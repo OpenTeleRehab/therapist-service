@@ -16,6 +16,7 @@ use App\Models\Forwarder;
 use App\Models\Transfer;
 use App\Models\TreatmentPlan;
 use App\Models\User;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -547,17 +548,17 @@ class TherapistController extends Controller
 
 
             $token = KeycloakHelper::getKeycloakAccessToken();
-            $userUrl = KeycloakHelper::getUserUrl() . '?email=' . $user->email;
+            $keycloakId = KeycloakHelper::findUserIdByEmail($token, $user->email);
+            if (!$keycloakId) {
+                return ['success' => false, 'message' => 'error_message.user_update'];
+            }
+
             $user->update(['enabled' => $enabled]);
 
-            $response = Http::withToken($token)->get($userUrl);
-            $keyCloakUsers = $response->json();
-            $url = KeycloakHelper::getUserUrl() . '/' . $keyCloakUsers[0]['id'];
-
             $userUpdated = Http::withToken($token)
-                ->put($url, ['enabled' => $enabled]);
+                ->put(KeycloakHelper::getUserUrl() . '/' . $keycloakId, ['enabled' => $enabled]);
 
-            if ($userUpdated) {
+            if ($userUpdated->successful()) {
                 return ['success' => true, 'message' => 'success_message.user_update'];
             }
             return ['success' => false, 'message' => 'error_message.user_update'];
@@ -625,19 +626,14 @@ class TherapistController extends Controller
 
             $token = KeycloakHelper::getKeycloakAccessToken();
 
-            $userUrl = KeycloakHelper::getUserUrl() . '?email=' . $user->email;
-            $response = Http::withToken($token)->get($userUrl);
+            $keycloakId = KeycloakHelper::findUserIdByEmail($token, $user->email);
 
-            if ($response->successful()) {
-                $keyCloakUsers = $response->json();
-
-                if (!empty($keyCloakUsers)) {
-                    KeycloakHelper::deleteUser($token, $keyCloakUsers[0]['id']);
-                } else {
-                    Log::warning("No user found in Keycloak for email: {$user->email}");
-                }
-                $user->delete();
+            if ($keycloakId) {
+                KeycloakHelper::deleteUser($token, $keycloakId);
+            } else {
+                Log::warning("No user found in Keycloak for email: {$user->email}");
             }
+            $user->delete();
 
             return ['success' => true, 'message' => 'success_message.therapist_delete'];
         } catch (\Exception $e) {
@@ -657,15 +653,20 @@ class TherapistController extends Controller
             foreach ($users as $user) {
                 $token = KeycloakHelper::getKeycloakAccessToken();
 
-                $userUrl = KeycloakHelper::getUserUrl() . '?email=' . $user->email;
-                $response = Http::withToken($token)->get($userUrl);
-
-                if ($response->successful()) {
-                    $keyCloakUsers = $response->json();
-
-                    KeycloakHelper::deleteUser($token, $keyCloakUsers[0]['id']);
-                    $user->delete();
+                try {
+                    $keycloakId = KeycloakHelper::findUserIdByEmail($token, $user->email);
+                } catch (RequestException $e) {
+                    // Keycloak could not be asked: keep the user, as before.
+                    Log::warning("Could not look up Keycloak user for email: {$user->email}");
+                    continue;
                 }
+
+                if ($keycloakId) {
+                    KeycloakHelper::deleteUser($token, $keycloakId);
+                } else {
+                    Log::warning("No user found in Keycloak for email: {$user->email}");
+                }
+                $user->delete();
             }
         }
 

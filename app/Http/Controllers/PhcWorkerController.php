@@ -14,6 +14,7 @@ use App\Http\Resources\TherapistOptionResource;
 use App\Models\Forwarder;
 use App\Models\TreatmentPlan;
 use App\Models\User;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -473,18 +474,17 @@ class PhcWorkerController extends Controller
             }
 
             $token = KeycloakHelper::getKeycloakAccessToken();
-            $userUrl = KeycloakHelper::getUserUrl() . '?email=' . $user->email;
+            $keycloakId = KeycloakHelper::findUserIdByEmail($token, $user->email);
+            if (!$keycloakId) {
+                return response()->json(['message' => 'error_message.phc_worker_update_status'], 500);
+            }
 
             $user->update(['enabled' => $enabled]);
 
-            $response = Http::withToken($token)->get($userUrl);
-            $keyCloakUsers = $response->json();
-            $url = KeycloakHelper::getUserUrl() . '/' . $keyCloakUsers[0]['id'];
-
             $userUpdated = Http::withToken($token)
-                ->put($url, ['enabled' => $enabled]);
+                ->put(KeycloakHelper::getUserUrl() . '/' . $keycloakId, ['enabled' => $enabled]);
 
-            if ($userUpdated) {
+            if ($userUpdated->successful()) {
                 // After Keycloak: the app checks this push by logging in again, which must already be refused
                 if (!$enabled) {
                     $user->notify(new AccountDisabled());
@@ -571,25 +571,21 @@ class PhcWorkerController extends Controller
 
             $token = KeycloakHelper::getKeycloakAccessToken();
 
-            $userUrl = KeycloakHelper::getUserUrl() . '?email=' . $user->email;
-            $response = Http::withToken($token)->get($userUrl);
+            $keycloakId = KeycloakHelper::findUserIdByEmail($token, $user->email);
 
-            if ($response->successful()) {
-                $keyCloakUsers = $response->json();
-                if (!empty($keyCloakUsers)) {
-                    KeycloakHelper::deleteUser($token, $keyCloakUsers[0]['id']);
-                } else {
-                    Log::warning("No user found in Keycloak for email: {$user->email}");
-                }
-
-                // After Keycloak: the app checks this push by logging in again, which must already be refused
-                $user->notify(new AccountDisabled());
-
-                // Remove user devices.
-                Device::where('user_id', $user->id)->delete();
-
-                $user->delete();
+            if ($keycloakId) {
+                KeycloakHelper::deleteUser($token, $keycloakId);
+            } else {
+                Log::warning("No user found in Keycloak for email: {$user->email}");
             }
+
+            // After Keycloak: the app checks this push by logging in again, which must already be refused
+            $user->notify(new AccountDisabled());
+
+            // Remove user devices.
+            Device::where('user_id', $user->id)->delete();
+
+            $user->delete();
 
             return response()->json(['message' => 'success_message.phc_worker_delete'], 200);
         } catch (\Exception $e) {
@@ -609,15 +605,20 @@ class PhcWorkerController extends Controller
             foreach ($users as $user) {
                 $token = KeycloakHelper::getKeycloakAccessToken();
 
-                $userUrl = KeycloakHelper::getUserUrl() . '?email=' . $user->email;
-                $response = Http::withToken($token)->get($userUrl);
-
-                if ($response->successful()) {
-                    $keyCloakUsers = $response->json();
-
-                    KeycloakHelper::deleteUser($token, $keyCloakUsers[0]['id']);
-                    $user->delete();
+                try {
+                    $keycloakId = KeycloakHelper::findUserIdByEmail($token, $user->email);
+                } catch (RequestException $e) {
+                    // Keycloak could not be asked: keep the user, as before.
+                    Log::warning("Could not look up Keycloak user for email: {$user->email}");
+                    continue;
                 }
+
+                if ($keycloakId) {
+                    KeycloakHelper::deleteUser($token, $keycloakId);
+                } else {
+                    Log::warning("No user found in Keycloak for email: {$user->email}");
+                }
+                $user->delete();
             }
         }
 

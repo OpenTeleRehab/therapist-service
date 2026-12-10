@@ -5,10 +5,10 @@ namespace App\Jobs;
 use App\Helpers\KeycloakHelper;
 use App\Models\User;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Spatie\Activitylog\Facades\Activity;
 
@@ -52,19 +52,21 @@ class ProcessUserDeletion implements ShouldQueue
         $users->each(function ($user) use (&$deletedCount) {
             $token = KeycloakHelper::getKeycloakAccessToken();
 
-            $userUrl = KeycloakHelper::getUserUrl() . '?email=' . $user->email;
-            $response = Http::withToken($token)->get($userUrl);
-
-            if ($response->successful()) {
-                $keyCloakUsers = $response->json();
-                if (!empty($keyCloakUsers)) {
-                    KeycloakHelper::deleteUser($token, $keyCloakUsers[0]['id']);
-                } else {
-                    Log::warning("No user found in Keycloak for email: {$user->email}");
-                }
-
-                $user->delete();
+            try {
+                $keycloakId = KeycloakHelper::findUserIdByEmail($token, $user->email);
+            } catch (RequestException $e) {
+                // Keycloak could not be asked: keep the user, as before.
+                Log::warning("Could not look up Keycloak user for email: {$user->email}");
+                return;
             }
+
+            if ($keycloakId) {
+                KeycloakHelper::deleteUser($token, $keycloakId);
+            } else {
+                Log::warning("No user found in Keycloak for email: {$user->email}");
+            }
+
+            $user->delete();
 
             $deletedCount++;
         });
