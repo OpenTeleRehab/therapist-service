@@ -181,8 +181,10 @@ class KeycloakHelper
     }
 
     /**
+     * Send the reset password email to the user with this email.
+     *
      * @param $email
-     * @return bool
+     * @return bool false only when the email could not be sent, true too when no user has this email
      * @throws \Illuminate\Http\Client\ConnectionException
      */
     public static function forgetUserPassword($email)
@@ -195,9 +197,9 @@ class KeycloakHelper
             return false;
         }
 
-        // No account has this email.
+        // No account has this email: answer as if it had, so the form does not tell which emails have an account.
         if (!$userId) {
-            return false;
+            return true;
         }
 
         $executeUrl = self::getUserUrl() . '/' . $userId . '/execute-actions-email';
