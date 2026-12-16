@@ -725,6 +725,7 @@ class KeycloakHelper
         $data = [
             'firstName' => $user->first_name,
             'lastName' => $user->last_name,
+            'email' => $user->email,
         ];
 
         if (!empty($languageCode)) {
