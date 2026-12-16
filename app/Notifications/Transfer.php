@@ -3,7 +3,6 @@
 namespace App\Notifications;
 
 use App\Broadcasting\FcmChannel;
-use App\Helpers\TranslationHelper;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Log;
 use Kreait\Firebase\Contract\Messaging;
@@ -55,6 +54,7 @@ class Transfer extends Notification
                 'title' => $this->title,
                 'body' => $this->body,
             ])
+            ->withData(['event_type' => 'transfer'])
             ->withDefaultSounds();
 
         $deviceTokens = $notifiable->devices->pluck('fcm_token')->toArray();
